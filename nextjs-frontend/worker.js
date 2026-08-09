@@ -1,7 +1,23 @@
 // Custom Cloudflare Worker entry: Next.js (OpenNext) + Cron Triggers.
-// Built after `npm run cf:build`. Excluded from Next.js `tsc`.
+// Built after `npm run cf:build`. Excludes Next.js `tsc`.
 
 import { default as handler } from "./.open-next/worker.js";
+
+/**
+ * Copy Worker Variables/Secrets onto process.env so Next.js server code
+ * (hasSupabaseConfig, createClient, etc.) can read them on Cloudflare.
+ * Build-time "Build variables" alone are not enough for runtime.
+ */
+function populateProcessEnv(env) {
+  if (!env || typeof env !== "object") return;
+  for (const [key, value] of Object.entries(env)) {
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    if (!trimmed) continue;
+    // Prefer Worker dashboard values for app config/secrets.
+    process.env[key] = trimmed;
+  }
+}
 
 function cronPath(cron) {
   if (cron === "*/15 * * * *") return "/api/cron/telegram-post";
@@ -11,7 +27,7 @@ function cronPath(cron) {
 }
 
 async function invokeCron(path, env, ctx) {
-  const secret = String(env.CRON_SECRET || "").trim();
+  const secret = String(env.CRON_SECRET || process.env.CRON_SECRET || "").trim();
   if (!secret) {
     console.error("[cron] CRON_SECRET is not set — skipping", path);
     return;
@@ -41,9 +57,13 @@ async function invokeCron(path, env, ctx) {
 }
 
 export default {
-  fetch: handler.fetch.bind(handler),
+  async fetch(request, env, ctx) {
+    populateProcessEnv(env);
+    return handler.fetch(request, env, ctx);
+  },
 
   async scheduled(controller, env, ctx) {
+    populateProcessEnv(env);
     const path = cronPath(controller.cron);
     if (!path) {
       console.log("[cron] Unhandled expression", controller.cron);
@@ -53,5 +73,4 @@ export default {
   },
 };
 
-// OpenNext may export these for cache/queue features — re-export when present.
 export { DOQueueHandler, DOShardedTagCache } from "./.open-next/worker.js";

@@ -1,6 +1,6 @@
 import { BrowseByLayout } from "@/components/public/layouts/BrowseByLayout";
 import { DatabaseErrorBanner } from "@/components/public/DatabaseErrorBanner";
-import { hasSupabaseConfig } from "@/lib/supabase/server";
+import { hasSupabaseConfigAsync } from "@/lib/supabase/server";
 import { formatDataStoreError, logDataStoreError } from "@/lib/supabase/errors";
 import { getUiSettings } from "@/lib/ui/loadSettings";
 import { listCategories, listCategoryVideoRows, listPublicVideos } from "@/lib/videos/queries";
@@ -13,10 +13,10 @@ function first(value: string | string[] | undefined): string | null {
 }
 
 export default async function VideosPage({ searchParams }: { searchParams: SearchParams }) {
-  if (!hasSupabaseConfig()) {
+  if (!(await hasSupabaseConfigAsync())) {
     return (
       <main className="shell">
-        <DatabaseErrorBanner message="Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local." />
+        <DatabaseErrorBanner message="Supabase is not configured on this Worker. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Cloudflare Worker Runtime Variables (and Build variables), then redeploy." />
       </main>
     );
   }

@@ -21,10 +21,13 @@ export function DatabaseErrorBanner({
       <h2 className="text-sm font-semibold text-rose-200">{title}</h2>
       <p className="mt-1 text-sm text-rose-100/90">{message}</p>
       <p className="mt-2 text-xs text-rose-200/70">
-        Verify <code className="text-rose-100">NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
+        On Cloudflare: set{" "}
+        <code className="text-rose-100">NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
         <code className="text-rose-100">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, and{" "}
-        <code className="text-rose-100">SUPABASE_SERVICE_ROLE_KEY</code> in{" "}
-        <code className="text-rose-100">.env.local</code>, then restart Next.js.
+        <code className="text-rose-100">SUPABASE_SERVICE_ROLE_KEY</code> under Worker{" "}
+        <strong className="font-semibold text-rose-100">Settings → Variables and Secrets</strong>{" "}
+        (Runtime), and also as Build variables for <code className="text-rose-100">NEXT_PUBLIC_*</code>.
+        Locally use <code className="text-rose-100">.env.local</code>.
       </p>
     </section>
   );

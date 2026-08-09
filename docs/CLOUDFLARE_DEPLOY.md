@@ -37,7 +37,18 @@ Cloudflare has **two** places for env vars:
 1. **Build variables** — used during `npm run cf:build` (needed for `NEXT_PUBLIC_*`).
 2. **Worker Runtime Variables / Secrets** — used when the site runs (needed for `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `ADMIN_SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, SMTP, etc.).
 
-If you only set Build variables, admin bootstrap fails with RLS errors because the anon key is used. Set **both**, or at least copy all secrets into **Settings → Variables and Secrets** for the Worker (Production). Use deploy command `npx wrangler deploy --keep-vars` so dashboard secrets are not wiped.
+If you only set Build variables, the homepage shows “Supabase is not configured” and admin login fails (missing service role / false “table not ready”). Set **both**:
+
+| Variable | Build variables | Worker Runtime (Variables & Secrets) |
+|----------|-----------------|--------------------------------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Required | Required |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Required | Required |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional | **Required** (Secret) |
+| `ADMIN_SESSION_SECRET` | Optional | **Required** (Secret) |
+| `CRON_SECRET` | Optional | **Required** (Secret) |
+| `TELEGRAM_BOT_TOKEN` | Optional | Required for Telegram |
+
+Use deploy command `npx wrangler deploy --keep-vars` so dashboard secrets are not wiped on each deploy.
 
 Required for production:
 
@@ -90,7 +101,7 @@ Admin → Titles → Sync uses **HTTP + cheerio** (no Playwright / no Chromium).
 
 1. Push repo ([GIT_PUSH.md](./GIT_PUSH.md)).
 2. Import into Cloudflare Workers Builds.
-3. Root `nextjs-frontend`, build `npm run cf:build`, deploy `npx wrangler deploy`.
-4. Add env secrets → deploy → custom domain.
-5. Apply Supabase migrations through `028`.
-6. Smoke: Discover run, Telegram Post now, `/api/health/db`.
+3. Root `nextjs-frontend`, build `npm run cf:build`, deploy `npx wrangler deploy --keep-vars`.
+4. Add **Build** + **Runtime** env vars (see table above) → redeploy.
+5. Apply Supabase migrations through `028` (esp. `009` / `010` for admin login).
+6. Smoke: `https://your-domain/api/health/db`, homepage, `/admin/login`.

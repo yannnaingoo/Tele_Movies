@@ -8,6 +8,7 @@ type AuthStatus = {
   authenticated: boolean;
   needsBootstrap: boolean;
   tableReady: boolean;
+  configError?: string | null;
 };
 
 export default function LoginPage() {
@@ -92,9 +93,13 @@ export default function LoginPage() {
 
         {!status?.tableReady && status !== null && (
           <p className="rounded-lg border border-amber-700/50 bg-amber-950/40 p-3 text-sm text-amber-100">
-            Admin users table not ready. Apply{" "}
-            <code className="text-xs">009_admin_password_users.sql</code> and{" "}
-            <code className="text-xs">010_admin_email_reset.sql</code>.
+            {status.configError || (
+              <>
+                Admin users table not ready. Apply{" "}
+                <code className="text-xs">009_admin_password_users.sql</code> and{" "}
+                <code className="text-xs">010_admin_email_reset.sql</code>.
+              </>
+            )}
           </p>
         )}
 

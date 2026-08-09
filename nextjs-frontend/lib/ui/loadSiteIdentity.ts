@@ -1,4 +1,4 @@
-import { createClient, createAdminDataClient, hasSupabaseConfig } from "@/lib/supabase/server";
+import { createClient, createAdminDataClient, hasSupabaseConfigAsync } from "@/lib/supabase/server";
 import {
   DEFAULT_SITE_IDENTITY,
   normalizeSiteIdentity,
@@ -8,7 +8,7 @@ import {
 const SELECT_COLUMNS = "logo_type,site_name,logo_image_url";
 
 export async function getSiteIdentity(): Promise<SiteIdentity> {
-  if (!hasSupabaseConfig()) return DEFAULT_SITE_IDENTITY;
+  if (!(await hasSupabaseConfigAsync())) return DEFAULT_SITE_IDENTITY;
 
   try {
     const supabase = await createClient();

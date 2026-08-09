@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { createClient, createAdminDataClient, hasSupabaseConfig } from "@/lib/supabase/server";
+import {
+  createClient,
+  createAdminDataClient,
+  hasSupabaseConfigAsync,
+} from "@/lib/supabase/server";
 import { formatDataStoreError, logDataStoreError } from "@/lib/supabase/errors";
 
 export const dynamic = "force-dynamic";
@@ -7,20 +11,20 @@ export const runtime = "nodejs";
 
 /** Lightweight DB connectivity probe for debugging. */
 export async function GET() {
-  if (!hasSupabaseConfig()) {
+  if (!(await hasSupabaseConfigAsync())) {
     return NextResponse.json(
       {
         ok: false,
         configured: false,
         error:
-          "Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local",
+          "Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. On Cloudflare set them under Worker Settings → Variables and Secrets (Runtime) and as Build variables.",
       },
       { status: 503 },
     );
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const hasService = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const hasService = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 
   try {
     const supabase = hasService ? await createAdminDataClient() : await createClient();

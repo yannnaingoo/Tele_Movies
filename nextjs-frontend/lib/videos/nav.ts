@@ -1,4 +1,4 @@
-import { createClient, hasSupabaseConfig } from "@/lib/supabase/server";
+import { createClient, hasSupabaseConfigAsync } from "@/lib/supabase/server";
 
 export type NavLink = {
   id: string;
@@ -17,7 +17,7 @@ export const DEFAULT_NAV_LINKS: NavLink[] = [
 ];
 
 export async function listPublicNavLinks(): Promise<NavLink[]> {
-  if (!hasSupabaseConfig()) return DEFAULT_NAV_LINKS;
+  if (!(await hasSupabaseConfigAsync())) return DEFAULT_NAV_LINKS;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase

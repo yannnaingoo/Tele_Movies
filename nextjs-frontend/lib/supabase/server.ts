@@ -23,8 +23,19 @@ async function resolveEnv(name: string): Promise<string | undefined> {
   return undefined;
 }
 
-export const hasSupabaseConfig = () =>
-  Boolean(readEnv("NEXT_PUBLIC_SUPABASE_URL") && readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"));
+export const hasSupabaseConfig = () => {
+  const url = readEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const anon = readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  return Boolean(url && anon && !url.includes("your-project") && anon !== "your-anon-key");
+};
+
+/** Async check that also reads Cloudflare Worker bindings. */
+export async function hasSupabaseConfigAsync(): Promise<boolean> {
+  if (hasSupabaseConfig()) return true;
+  const url = await resolveEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const anon = await resolveEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  return Boolean(url && anon && !url.includes("your-project") && anon !== "your-anon-key");
+}
 
 export async function createClient() {
   const url = (await resolveEnv("NEXT_PUBLIC_SUPABASE_URL")) || readEnv("NEXT_PUBLIC_SUPABASE_URL");

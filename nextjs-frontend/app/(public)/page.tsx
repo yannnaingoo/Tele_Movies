@@ -1,15 +1,15 @@
 import { HomeByLayout } from "@/components/public/layouts/HomeByLayout";
 import { DatabaseErrorBanner } from "@/components/public/DatabaseErrorBanner";
-import { hasSupabaseConfig } from "@/lib/supabase/server";
+import { hasSupabaseConfigAsync } from "@/lib/supabase/server";
 import { formatDataStoreError, logDataStoreError } from "@/lib/supabase/errors";
 import { getUiSettings } from "@/lib/ui/loadSettings";
 import { listCategoryVideoRows, listPublicVideos } from "@/lib/videos/queries";
 
 export default async function Home() {
-  if (!hasSupabaseConfig()) {
+  if (!(await hasSupabaseConfigAsync())) {
     return (
       <main className="shell">
-        <DatabaseErrorBanner message="Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local." />
+        <DatabaseErrorBanner message="Supabase is not configured on this Worker. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Cloudflare Worker Runtime Variables (and Build variables), then redeploy." />
       </main>
     );
   }

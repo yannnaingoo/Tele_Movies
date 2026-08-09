@@ -1,7 +1,7 @@
 import "./globals.css";
 import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
-import { createClient, hasSupabaseConfig } from "@/lib/supabase/server";
+import { createClient, hasSupabaseConfigAsync } from "@/lib/supabase/server";
 import { GlobalAdScripts } from "@/components/ads/AdProviderScript";
 import { getUiSettings } from "@/lib/ui/loadSettings";
 import { getSiteIdentity } from "@/lib/ui/loadSiteIdentity";
@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   let ads: { id: string; placement: string; code: string; display_order: number }[] = [];
-  if (hasSupabaseConfig()) {
+  if (await hasSupabaseConfigAsync()) {
     const supabase = await createClient();
     const { data } = await supabase
       .from("ad_slots")

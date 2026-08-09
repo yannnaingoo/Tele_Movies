@@ -1,4 +1,4 @@
-import { createClient, createAdminDataClient, hasSupabaseConfig } from "@/lib/supabase/server";
+import { createClient, createAdminDataClient, hasSupabaseConfigAsync } from "@/lib/supabase/server";
 import { logDataStoreError } from "@/lib/supabase/errors";
 import {
   DEFAULT_UI_SETTINGS,
@@ -10,7 +10,7 @@ const SELECT_COLUMNS =
   "theme,layout_style,nav_style,primary_color,background_color,surface_color,text_color,muted_text_color";
 
 export async function getUiSettings(): Promise<UiSettings> {
-  if (!hasSupabaseConfig()) return DEFAULT_UI_SETTINGS;
+  if (!(await hasSupabaseConfigAsync())) return DEFAULT_UI_SETTINGS;
 
   try {
     const supabase = await createClient();

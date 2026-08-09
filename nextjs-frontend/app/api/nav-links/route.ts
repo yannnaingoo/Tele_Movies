@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createClient, hasSupabaseConfig } from "@/lib/supabase/server";
+import { createClient, hasSupabaseConfigAsync } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!hasSupabaseConfig()) {
+  if (!(await hasSupabaseConfigAsync())) {
     return NextResponse.json({ data: [] });
   }
   try {
