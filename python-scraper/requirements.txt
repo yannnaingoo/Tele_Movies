@@ -1,0 +1,8 @@
+beautifulsoup4==4.13.3
+httpx==0.28.1
+pydantic-settings==2.8.1
+python-slugify==8.0.4
+supabase==2.13.0
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+yt-dlp>=2025.1.15

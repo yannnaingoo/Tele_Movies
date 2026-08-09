@@ -1,0 +1,23 @@
+# Dependencies / build
+nextjs-frontend/node_modules/
+nextjs-frontend/.next/
+nextjs-frontend/.open-next/
+nextjs-frontend/.wrangler/
+nextjs-frontend/tsconfig.tsbuildinfo
+python-scraper/.venv/
+python-scraper/__pycache__/
+python-scraper/**/*.pyc
+python-scraper/data/
+
+# Secrets / local env
+nextjs-frontend/.env.local
+nextjs-frontend/.env
+nextjs-frontend/.dev.vars
+python-scraper/.env
+*.pem
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

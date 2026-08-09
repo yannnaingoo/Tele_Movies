@@ -1,0 +1,3 @@
+# Copied to .dev.vars for local `wrangler` / OpenNext preview.
+# Do not put production secrets here if this file is committed.
+NEXTJS_ENV=development
