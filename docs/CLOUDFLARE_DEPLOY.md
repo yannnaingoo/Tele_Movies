@@ -18,7 +18,7 @@ Deploy **only** `nextjs-frontend/` to Cloudflare Workers. No DigitalOcean / VPS 
 |---------|--------|
 | Root directory | `nextjs-frontend` |
 | Build command | `npm run cf:build` |
-| Deploy command | `npx wrangler deploy` |
+| Deploy command | `npx wrangler deploy --keep-vars` |
 | Node version | `20` or `22` |
 
 ```bash
@@ -28,9 +28,16 @@ npm run cf:build
 # npm run cf:deploy   # after wrangler login
 ```
 
-## Environment variables
+## Environment variables (critical)
 
-Set secrets from `nextjs-frontend/.env.example`. **Do not** set `SCRAPER_TRIGGER_URL` / `SCRAPER_TRIGGER_TOKEN` — scraping is serverless.
+Set secrets from `nextjs-frontend/.env.example`. **Do not** set `SCRAPER_TRIGGER_URL` / `SCRAPER_TRIGGER_TOKEN`.
+
+Cloudflare has **two** places for env vars:
+
+1. **Build variables** — used during `npm run cf:build` (needed for `NEXT_PUBLIC_*`).
+2. **Worker Runtime Variables / Secrets** — used when the site runs (needed for `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `ADMIN_SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, SMTP, etc.).
+
+If you only set Build variables, admin bootstrap fails with RLS errors because the anon key is used. Set **both**, or at least copy all secrets into **Settings → Variables and Secrets** for the Worker (Production). Use deploy command `npx wrangler deploy --keep-vars` so dashboard secrets are not wiped.
 
 Required for production:
 

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin, requireAdmin } from "@/lib/auth/admin";
 import { hashPassword } from "@/lib/auth/password";
 import { writeAdminLog } from "@/lib/auth/admin-log";
-import { createAdminDataClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { adminCreateSchema, adminDeleteSchema, adminUpdateSchema } from "@/lib/validation/admins";
 
 export const runtime = "nodejs";
@@ -12,7 +12,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const db = await createAdminDataClient();
+    const db = await createServiceClient();
     const { data, error } = await db
       .from("admin_users")
       .select("id,username,email,role,created_at")
@@ -20,7 +20,11 @@ export async function GET() {
     return NextResponse.json({ data, error: error?.message }, { status: error ? 400 : 200 });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Database unavailable." },
+      {
+        error: error instanceof Error ? error.message : "Database unavailable.",
+        hint:
+          "Set SUPABASE_SERVICE_ROLE_KEY as a Cloudflare Worker Runtime secret (Settings → Variables and Secrets), then redeploy with keep-vars.",
+      },
       { status: 503 },
     );
   }
@@ -36,10 +40,15 @@ export async function POST(request: NextRequest) {
 
   let db;
   try {
-    db = await createAdminDataClient();
+    // Service role required — admin_users RLS denies all anon/authenticated clients.
+    db = await createServiceClient();
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Database unavailable." },
+      {
+        error: error instanceof Error ? error.message : "Database unavailable.",
+        hint:
+          "Set SUPABASE_SERVICE_ROLE_KEY under Cloudflare Worker Runtime Variables/Secrets (not only Build variables).",
+      },
       { status: 503 },
     );
   }

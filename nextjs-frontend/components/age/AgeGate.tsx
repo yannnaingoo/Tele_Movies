@@ -1,3 +1,0 @@
-"use client";
-import { useRouter } from "next/navigation";
-export function AgeGate() { const router = useRouter(); return <main className="shell min-h-screen grid place-items-center"><section className="card max-w-md text-center space-y-4"><h1 className="text-2xl font-bold">Adults only</h1><p>You must be at least 18 years old and legally permitted to view this content.</p><button className="rounded bg-red-700 px-4 py-2 font-semibold" onClick={() => { document.cookie = "adult_consent=accepted; Path=/; Max-Age=31536000; SameSite=Lax"; router.replace("/"); }}>I am 18 or older</button></section></main>; }
