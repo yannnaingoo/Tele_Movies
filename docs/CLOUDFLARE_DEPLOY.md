@@ -1,15 +1,16 @@
-# Cloudflare Workers (OpenNext) deployment
+# Cloudflare Workers (OpenNext) — 100% serverless
 
-This project deploys the **Next.js app** (`nextjs-frontend/`) to **Cloudflare Workers** via `@opennextjs/cloudflare` (GitHub → Workers Builds). The **Python scraper** stays on a VPS.
+Deploy **only** `nextjs-frontend/` to Cloudflare Workers. No DigitalOcean / VPS is required.
 
-> Prefer **Workers** (not classic Pages Functions / `@cloudflare/next-on-pages`). OpenNext is the supported path for Next.js 15 App Router.
-
-## Prerequisites
-
-1. Cloudflare account (Workers Paid recommended if the Worker gzip size exceeds Free limits).
-2. GitHub repo containing this project.
-3. Supabase migrations applied through `028_performance_indexes.sql`.
-4. Python scraper reachable at a public `SCRAPER_TRIGGER_URL` (VPS).
+| Workload | Where it runs |
+|----------|----------------|
+| Public site + Admin | Cloudflare Workers (OpenNext) |
+| Discover scrape (API + HTML) | In-process Next.js (`lib/scraper/*`) |
+| Telegram schedule posts | Cloudflare Cron → `/api/cron/telegram-post` |
+| Link health | Cloudflare Cron → `/api/cron/check-links` |
+| Unattended scrape | Cloudflare Cron → `/api/cron/scrape` (every 6h) |
+| Database | Supabase (serverless Postgres) |
+| Python `python-scraper/` | **Legacy / optional local only** — not needed for production |
 
 ## Build settings (Workers Builds / GitHub)
 
@@ -19,84 +20,70 @@ This project deploys the **Next.js app** (`nextjs-frontend/`) to **Cloudflare Wo
 | Build command | `npm run cf:build` |
 | Deploy command | `npx wrangler deploy` |
 | Node version | `20` or `22` |
-| Build env | `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` |
-
-Local equivalent:
 
 ```bash
 cd nextjs-frontend
 npm ci
-PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm run cf:build
-# then: npm run cf:deploy   (requires wrangler login)
+npm run cf:build
+# npm run cf:deploy   # after wrangler login
 ```
 
-## Environment variables (Cloudflare → Worker → Settings → Variables)
+## Environment variables
 
-Set the same secrets as `nextjs-frontend/.env.example` (as **Secrets** where sensitive):
+Set secrets from `nextjs-frontend/.env.example`. **Do not** set `SCRAPER_TRIGGER_URL` / `SCRAPER_TRIGGER_TOKEN` — scraping is serverless.
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `NEXT_PUBLIC_SITE_URL` → `https://your-custom-domain.com`
-- `TELEGRAM_SITE_URL` → same public HTTPS URL
+Required for production:
+
+- `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY`
+- `NEXT_PUBLIC_SITE_URL` / `TELEGRAM_SITE_URL` → `https://your-domain.com`
 - `ADMIN_SESSION_SECRET`
 - `TELEGRAM_BOT_TOKEN`
-- `CRON_SECRET`
-- `SCRAPER_TRIGGER_URL` / `SCRAPER_TRIGGER_TOKEN`
-- `SMTP_*` (password reset; may be limited on Workers — test after deploy)
-- `GROQ_API_KEY` (optional)
-- `TELEGRAM_CHANNEL_ID` / `TELEGRAM_DAILY_POST_COUNT` (fallbacks)
-
-Also set for builds:
-
-- `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`
+- `CRON_SECRET` (also used by Worker scheduled handler)
 
 ## Custom domain
 
-1. Deploy once → note the `*.workers.dev` URL.
-2. Cloudflare Dashboard → Workers → **mmtele-movies** → **Custom Domains** → add your domain.
-3. Or attach a route under your zone (DNS already on Cloudflare).
-4. Update `NEXT_PUBLIC_SITE_URL` + `TELEGRAM_SITE_URL` to the custom domain and redeploy.
+1. Deploy Worker `mmtele-movies`.
+2. Workers → Custom Domains → add your domain.
+3. Update site URL env vars and redeploy.
 
-## Cron jobs (Vercel.json does not apply)
+## Cron Triggers (built-in — no VPS curl)
 
-Call the HTTP cron routes with your secret (external cron or another Worker):
+Configured in `wrangler.jsonc` + `worker.ts`:
 
-```bash
-# Every 15 minutes — Telegram schedule gate
-*/15 * * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
-  "https://your-domain.com/api/cron/telegram-post"
+| Cron (UTC) | Route |
+|------------|--------|
+| `*/15 * * * *` | `/api/cron/telegram-post` |
+| `30 3 * * *` | `/api/cron/check-links` |
+| `15 */6 * * *` | `/api/cron/scrape` (API providers; add `?html=1` for HTML sources) |
 
-# Daily 03:30 UTC — link health
-30 3 * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
-  "https://your-domain.com/api/cron/check-links"
-```
+The scheduled handler calls the Worker via `WORKER_SELF_REFERENCE` with `Authorization: Bearer $CRON_SECRET`.
 
-You can run these curls from the same VPS that hosts `python-scraper`.
+## Discover scrape (serverless)
 
-## Cloudflare limitations (important)
+Admin → Discover → **Run scraper now** hits `/api/admin/discover/run`, which:
 
-| Feature | On Workers |
-|---------|------------|
-| Public site / admin / APIs | Supported |
-| Telegram daily post + schedule | Supported (via HTTP cron) |
-| Logo upload | Falls back to **data URL** (keep logos &lt; 400KB) or use an HTTPS URL |
-| Titles sync (Playwright) | **Not supported** — run locally/VPS against prod Admin API or seed titles manually |
-| Local file trash cleanup | No-op (remote URLs only) |
+1. Pulls EPorner + RedTube JSON APIs (toggleable).
+2. Processes enabled `scraper_sources` HTML listings (cheerio + micro-batch queue).
+3. Inserts `pending` videos for review — no Python process.
 
-## GitHub connect checklist
+## Titles sync
 
-1. Push this repo (commands: [GIT_PUSH.md](./GIT_PUSH.md)).
-2. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Import repository**.
-3. Select the repo; set root to `nextjs-frontend`.
-4. Build command `npm run cf:build`, deploy `npx wrangler deploy`.
-5. Add env vars/secrets → deploy.
-6. Attach custom domain.
-7. Point scraper + cron at the production URL.
+Admin → Titles → Sync uses **HTTP + cheerio** (no Playwright / no Chromium).
 
-## Useful files
+## Limitations vs old VPS
 
-- `wrangler.jsonc` — Worker name `mmtele-movies`, `nodejs_compat`
-- `open-next.config.ts` — OpenNext Cloudflare config
-- `public/_headers` — long-cache for `/_next/static/*`
-- `vercel.json` — ignored on Cloudflare (kept for reference only)
+| Item | Notes |
+|------|--------|
+| Worker CPU/time | HTML scrape processes **5 detail pages per source per run** (queue continues next run) |
+| Password reset SMTP | May be flaky on Workers; test or use an HTTPS email API later |
+| Logo upload | Data-URL fallback (&lt;400KB) or external HTTPS URL |
+| `python-scraper/` | Kept in repo as reference only |
+
+## GitHub checklist
+
+1. Push repo ([GIT_PUSH.md](./GIT_PUSH.md)).
+2. Import into Cloudflare Workers Builds.
+3. Root `nextjs-frontend`, build `npm run cf:build`, deploy `npx wrangler deploy`.
+4. Add env secrets → deploy → custom domain.
+5. Apply Supabase migrations through `028`.
+6. Smoke: Discover run, Telegram Post now, `/api/health/db`.

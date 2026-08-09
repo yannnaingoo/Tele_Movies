@@ -3,19 +3,21 @@
 ## High-level
 
 ```text
-┌─────────────────┐     scrape / discover      ┌──────────────────┐
-│  python-scraper │ ─────────────────────────► │     Supabase     │
-│  (FastAPI :8000)│ ◄──── scraper_sources ──── │  Postgres + RLS  │
-└────────┬────────┘                            └────────▲─────────┘
-         │ trigger /run                                 │
-         │                                              │
-┌────────▼────────┐   public + admin APIs               │
-│ nextjs-frontend │ ────────────────────────────────────┘
-│ (Next.js :3000) │
-└────────┬────────┘
-         │ cron + Bot API
-         ▼
-   Telegram channels
+┌──────────────────────────────────────────────┐
+│  nextjs-frontend (Cloudflare Workers)        │
+│  public + admin + serverless scrape + crons  │
+└───────────────┬──────────────────────────────┘
+                │ service role / anon
+                ▼
+         ┌──────────────┐
+         │   Supabase   │
+         └──────────────┘
+                ▲
+                │ Bot API (from Next cron)
+                ▼
+         Telegram channels
+
+Legacy python-scraper/ is optional local-only (not used in production).
 ```
 
 ## Components
@@ -27,12 +29,11 @@
 - **API routes**: `/api/*` — videos, resolve-stream, admin CRUD, crons, backup, health.
 - **Server libs**: `lib/telegram/*`, `lib/videos/*`, `lib/ads/*`, `lib/scrapers/mmallcar.ts`, etc.
 
-### Python worker (`python-scraper/`)
+### Serverless scrape (`lib/scraper/*`)
 
-- Loads enabled rows from `scraper_sources`.
-- Fetches HTML/API providers (e.g. EPorner, RedTube) and normalizes into `videos` / discovery queues.
-- Optional Telegram-on-scrape (usually **off**; Next.js owns scheduled posts).
-- Protected `POST /run` for “Run scraper now” from admin.
+- Admin Discover + Cloudflare Cron call `runServerlessIngest`.
+- EPorner/RedTube JSON APIs + cheerio HTML `scraper_sources` (micro-batch queue).
+- No VPS / Python process in production.
 
 ### Supabase
 

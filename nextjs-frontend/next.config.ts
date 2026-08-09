@@ -8,8 +8,8 @@ const nextConfig: NextConfig = {
       { protocol: "http", hostname: "**" },
     ],
   },
-  // Keep heavy/native packages out of the OpenNext/Cloudflare bundle.
-  serverExternalPackages: ["playwright", "playwright-core", "nodemailer"],
+  // Keep Node-only packages out of the OpenNext/Cloudflare bundle where possible.
+  serverExternalPackages: ["nodemailer"],
 };
 
 export default nextConfig;

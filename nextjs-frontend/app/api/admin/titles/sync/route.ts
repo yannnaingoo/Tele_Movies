@@ -27,7 +27,7 @@ export async function POST() {
         error:
           error instanceof Error
             ? error.message
-            : "Failed to scrape mmallcar.com. Ensure Playwright Chromium is installed.",
+            : "Failed to scrape mmallcar.com titles (HTTP/cheerio). The site may be blocking requests or layout changed.",
       },
       { status: 502 },
     );

@@ -18,7 +18,8 @@ App root: `nextjs-frontend/`.
 | `lib/telegram/` | Daily post, settings, captions, health |
 | `lib/videos/` | Queries, link check |
 | `lib/ads/` | Ad helpers / smartlink |
-| `lib/scrapers/` | In-process scrapers (e.g. mmallcar titles) |
+| `lib/scraper/` | Serverless Discover ingest (API + HTML) |
+| `lib/scrapers/` | Title sync helpers (mmallcar HTTP/cheerio) |
 | `lib/admin/` | Backup, session helpers |
 | `app/globals.css` | Global + **admin mobile** styles |
 
@@ -62,8 +63,10 @@ Auth: cookie session (`ADMIN_SESSION_SECRET`), routes under `/api/admin/auth/*`.
 | `GET /api/admin/telegram/schedule-health` | Health dashboard data |
 | `GET/POST /api/admin/link-health` | Settings + manual check |
 | `GET/POST /api/admin/backup` | Backup export/import |
-| `GET /api/cron/telegram-post` | Every ~15m (Vercel) |
+| `POST /api/admin/discover/run` | Serverless scrape (no VPS) |
+| `GET /api/cron/telegram-post` | Cloudflare Cron ~15m |
 | `GET /api/cron/check-links` | Daily link probe |
+| `GET /api/cron/scrape` | Unattended serverless ingest |
 | `GET /api/health/db` | DB connectivity |
 
 ## Crons

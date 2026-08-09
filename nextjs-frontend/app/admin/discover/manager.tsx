@@ -229,7 +229,7 @@ export default function DiscoverManager() {
         return { slug, name };
       }
     } catch {
-      /* Python ensure_categories is the fallback */
+      /* Serverless ingest also ensures categories */
     }
     return { slug, name };
   }
@@ -251,7 +251,7 @@ export default function DiscoverManager() {
     setRunning(true);
     setStatus("Starting scraper…");
     try {
-      // Persist toggles first so Python DB read matches the UI.
+      // Persist toggles first so the in-process scrape reads the same provider set.
       await fetch("/api/admin/scraper-providers", {
         method: "POST",
         headers: { "content-type": "application/json" },
