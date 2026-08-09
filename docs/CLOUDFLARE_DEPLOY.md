@@ -42,7 +42,7 @@ Required for production:
 
 ## Custom domain
 
-1. Deploy Worker `mmtele-movies`.
+1. Deploy Worker `tele-movies` (must match Cloudflare project name + `wrangler.jsonc`).
 2. Workers → Custom Domains → add your domain.
 3. Update site URL env vars and redeploy.
 
