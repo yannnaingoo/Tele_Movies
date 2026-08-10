@@ -1,0 +1,8 @@
+# Use with Coolify Base Directory = nextjs-frontend (recommended).
+providers = ["node"]
+
+[variables]
+NIXPACKS_NODE_VERSION = "22"
+
+[start]
+cmd = "npm run start"

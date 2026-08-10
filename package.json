@@ -1,0 +1,13 @@
+{
+  "name": "tele-movies",
+  "private": true,
+  "description": "Monorepo root — the Next.js app lives in nextjs-frontend/. Prefer Coolify Base Directory = nextjs-frontend.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm --prefix nextjs-frontend ci && npm --prefix nextjs-frontend run build",
+    "start": "npm --prefix nextjs-frontend run start",
+    "dev": "npm --prefix nextjs-frontend run dev"
+  }
+}
