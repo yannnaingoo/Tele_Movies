@@ -10,7 +10,8 @@ Each **new** Coolify/Supabase deployment must use **that** project’s URL and k
 |----------|----------|---------|
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase API URL for this project |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Anon/publishable key (RLS applies) |
-| `NEXT_PUBLIC_SITE_URL` | Yes | Canonical public origin (`https://your-domain`) |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Canonical public origin (`https://your-domain` or `http://…sslip.io` for HTTP previews) |
+| `ADMIN_COOKIE_SECURE` | Optional | Override Secure cookie flag (`true`/`false`). Auto: follows `NEXT_PUBLIC_SITE_URL` scheme |
 
 ## Server-only secrets (never `NEXT_PUBLIC_`)
 

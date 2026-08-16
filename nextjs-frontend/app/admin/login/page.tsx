@@ -49,13 +49,20 @@ export default function LoginPage() {
             bootstrapSecret,
           }),
         });
-        const created = await create.json();
+        const createdText = await create.text();
+        let created: { error?: unknown; hint?: string } = {};
+        try {
+          created = createdText ? (JSON.parse(createdText) as typeof created) : {};
+        } catch {
+          setError(`Admin create failed (HTTP ${create.status}). ${createdText.slice(0, 200)}`);
+          return;
+        }
         if (!create.ok || created.error) {
-          setError(
+          const message =
             typeof created.error === "string"
               ? created.error
-              : "Could not create the first admin account.",
-          );
+              : "Could not create the first admin account.";
+          setError(created.hint ? `${message} ${created.hint}` : message);
           return;
         }
       }
@@ -68,14 +75,21 @@ export default function LoginPage() {
           password,
         }),
       });
-      const data = await response.json();
+      const text = await response.text();
+      let data: { error?: unknown } = {};
+      try {
+        data = text ? (JSON.parse(text) as typeof data) : {};
+      } catch {
+        setError(`Login failed (HTTP ${response.status}). ${text.slice(0, 200)}`);
+        return;
+      }
       if (!response.ok || data.error) {
         setError(typeof data.error === "string" ? data.error : "Invalid credentials");
         return;
       }
       location.assign("/admin/videos");
-    } catch {
-      setError("Login failed. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed. Please try again.");
     } finally {
       setBusy(false);
     }

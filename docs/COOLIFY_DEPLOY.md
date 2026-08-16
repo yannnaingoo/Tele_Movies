@@ -50,7 +50,8 @@ Root `package.json` exists so Nixpacks can detect Node even if Base Directory is
 |----------|----------|
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes |
-| `NEXT_PUBLIC_SITE_URL` | Yes — `https://your-coolify-domain` |
+| `NEXT_PUBLIC_SITE_URL` | Yes — `https://your-coolify-domain` (use `http://…` for sslip.io HTTP previews) |
+| `ADMIN_COOKIE_SECURE` | Optional — `false` forces non-Secure cookies on HTTP; `true` forces Secure |
 
 ### Server-only secrets (runtime only — never `NEXT_PUBLIC_`)
 

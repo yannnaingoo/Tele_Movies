@@ -62,11 +62,33 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   return parseSessionToken(cookieStore.get(ADMIN_SESSION_COOKIE)?.value);
 }
 
+/**
+ * Use Secure cookies only on HTTPS.
+ * Coolify preview domains (http://*.sslip.io) run NODE_ENV=production but are HTTP —
+ * Secure cookies are silently dropped by the browser, which breaks admin login.
+ */
+function cookieSecure(): boolean {
+  const override = process.env.ADMIN_COOKIE_SECURE?.trim().toLowerCase();
+  if (override === "true" || override === "1" || override === "yes") return true;
+  if (override === "false" || override === "0" || override === "no") return false;
+
+  const site = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.TELEGRAM_SITE_URL ||
+    ""
+  ).trim();
+  if (/^https:\/\//i.test(site)) return true;
+  if (/^http:\/\//i.test(site)) return false;
+
+  // No site URL configured: keep previous production default.
+  return process.env.NODE_ENV === "production";
+}
+
 export function sessionCookieOptions(maxAgeSeconds = SESSION_DAYS * 24 * 60 * 60) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: cookieSecure(),
     path: "/",
     maxAge: maxAgeSeconds,
   };
