@@ -14,8 +14,10 @@ export async function GET() {
       tableReady = false;
       const missingTable = /relation|does not exist|schema cache|admin_users/i.test(error.message);
       configError = missingTable
-        ? "Admin users table missing. Apply supabase/migrations/009_admin_password_users.sql and 010_admin_email_reset.sql in the Supabase SQL editor."
-        : error.message;
+        ? "Admin users table missing. Apply supabase/migrations/009_admin_password_users.sql, 010_admin_email_reset.sql, and 029_public_table_privileges.sql."
+        : /permission denied/i.test(error.message)
+          ? `${error.message} Apply supabase/migrations/029_public_table_privileges.sql.`
+          : error.message;
     } else {
       adminCount = count ?? 0;
     }
@@ -24,7 +26,7 @@ export async function GET() {
     configError =
       error instanceof Error
         ? error.message
-        : "Database unavailable. Check Cloudflare Worker Runtime secrets for Supabase.";
+        : "Database unavailable. Check SUPABASE_SERVICE_ROLE_KEY and that migrations 009–011 and 029 are applied.";
   }
 
   const session = await getCurrentAdmin();

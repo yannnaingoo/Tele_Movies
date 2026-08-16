@@ -40,6 +40,10 @@ export function formatDataStoreError(error: unknown): string {
     return `${message}. Apply supabase/migrations/019_telegram_logs_and_link_health.sql`;
   }
 
+  if (/permission denied for (table|relation)/i.test(message)) {
+    return `${message}. Apply supabase/migrations/029_public_table_privileges.sql on this Supabase project.`;
+  }
+
   const parts = [message, err.details, err.hint].filter(Boolean);
   return parts.join(" — ");
 }

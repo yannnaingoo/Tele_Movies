@@ -41,8 +41,9 @@ There is no Prisma schema — the app uses `@supabase/supabase-js` and SQL migra
 | `026_telegram_cron_health.sql` | `cron_health` jsonb on post settings |
 | `027_link_health_settings.sql` | Singleton auto-action config for broken links |
 | `028_performance_indexes.sql` | Scale indexes (feed, trending, title trigram, Telegram queue, link-check), `list_categories_with_counts` + `list_related_videos` RPCs |
+| `029_public_table_privileges.sql` | **Required on fresh Supabase:** explicit `GRANT`s for `anon`/`authenticated`/`service_role` (fixes `permission denied for table …`) |
 
-When you add `029_*.sql`, document it here and bump any backup section list if new config tables are introduced.
+When you add `030_*.sql`, document it here and bump any backup section list if new config tables are introduced.
 
 ## Important tables (quick map)
 
@@ -78,6 +79,14 @@ Admin APIs upsert that single row rather than creating many.
 - Public/anon: published, non-trashed, active videos; enabled ads; public nav/UI reads as policies allow.
 - Password admin APIs use **service role** via `createAdminDataClient()` and bypass RLS.
 - Do not expose the service role to the browser.
+- **Privileges:** RLS alone is not enough. Fresh projects must apply `029_public_table_privileges.sql` so `anon` can `SELECT` public tables and `service_role` can manage all app tables. Without `029`, PostgREST returns `permission denied for table …`.
+
+## Fresh project checklist
+
+1. Apply `001` → `029` in order (never skip `029` on a new project).
+2. Configure env from `nextjs-frontend/.env.example` with **this** project’s keys.
+3. Deploy (Coolify: [COOLIFY_DEPLOY.md](./COOLIFY_DEPLOY.md) or Cloudflare: [CLOUDFLARE_DEPLOY.md](./CLOUDFLARE_DEPLOY.md)).
+4. Bootstrap first admin with bootstrap secret.
 
 ## Status / lifecycle (videos)
 

@@ -57,7 +57,7 @@ export async function GET() {
         configured: false,
         diagnostics,
         error:
-          "Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY at Worker runtime. Add them under Workers → tele-movies → Settings → Variables and Secrets (Production Runtime), not only Build variables, then redeploy with --keep-vars.",
+          "Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. Set them in Coolify env, Cloudflare Worker Runtime Variables, or .env.local.",
       },
       { status: 503 },
     );

@@ -16,6 +16,7 @@ Maintenance docs for **mmtele_movies**. Read these when onboardeding, deploying,
 | [BACKUP.md](./BACKUP.md) | JSON backup/export/import |
 | [MAINTENANCE.md](./MAINTENANCE.md) | Checklists, troubleshooting, “where to change X” |
 | [CLOUDFLARE_DEPLOY.md](./CLOUDFLARE_DEPLOY.md) | Production deploy (Workers + GitHub + custom domain) |
+| [COOLIFY_DEPLOY.md](./COOLIFY_DEPLOY.md) | Production deploy on Coolify (Node) + fresh Supabase |
 | [GIT_PUSH.md](./GIT_PUSH.md) | First-time `git init` / GitHub push commands |
 
 ## Suggested reading order
@@ -23,8 +24,10 @@ Maintenance docs for **mmtele_movies**. Read these when onboardeding, deploying,
 1. ARCHITECTURE → SETUP → ENV  
 2. DATABASE (apply migrations)  
 3. Feature area you touch (TELEGRAM / PYTHON_SCRAPER / FRONTEND)  
-4. [CLOUDFLARE_DEPLOY.md](./CLOUDFLARE_DEPLOY.md) before going live  
+4. [COOLIFY_DEPLOY.md](./COOLIFY_DEPLOY.md) or [CLOUDFLARE_DEPLOY.md](./CLOUDFLARE_DEPLOY.md) before going live  
 5. MAINTENANCE when something breaks in production  
+
+Fresh clone = **new Supabase** + apply migrations `001`→`029` + new env keys. Never rely on the original project’s manual privileges.
 
 ## Conventions
 

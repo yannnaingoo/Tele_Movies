@@ -1,11 +1,33 @@
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin, requireAdmin } from "@/lib/auth/admin";
 import { hashPassword } from "@/lib/auth/password";
 import { writeAdminLog } from "@/lib/auth/admin-log";
+import { resolveAdminBootstrapSecret } from "@/lib/env/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { adminCreateSchema, adminDeleteSchema, adminUpdateSchema } from "@/lib/validation/admins";
 
 export const runtime = "nodejs";
+
+const SERVICE_ROLE_HINT =
+  "Set SUPABASE_SERVICE_ROLE_KEY as a server-only secret in Coolify (or Cloudflare Worker Runtime / .env.local).";
+
+function secretsEqual(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  try {
+    return timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
+function readBootstrapSecretFromBody(body: unknown): string {
+  if (!body || typeof body !== "object") return "";
+  const value = (body as { bootstrapSecret?: unknown }).bootstrapSecret;
+  return typeof value === "string" ? value.trim() : "";
+}
 
 export async function GET() {
   if (!(await requireAdmin())) {
@@ -22,8 +44,7 @@ export async function GET() {
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : "Database unavailable.",
-        hint:
-          "Set SUPABASE_SERVICE_ROLE_KEY as a Cloudflare Worker Runtime secret (Settings → Variables and Secrets), then redeploy with keep-vars.",
+        hint: SERVICE_ROLE_HINT,
       },
       { status: 503 },
     );
@@ -46,8 +67,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : "Database unavailable.",
-        hint:
-          "Set SUPABASE_SERVICE_ROLE_KEY under Cloudflare Worker Runtime Variables/Secrets (not only Build variables).",
+        hint: SERVICE_ROLE_HINT,
       },
       { status: 503 },
     );
@@ -58,10 +78,15 @@ export async function POST(request: NextRequest) {
     .select("id", { count: "exact", head: true });
 
   if (countError) {
+    const privilegeHint = /permission denied/i.test(countError.message)
+      ? " Apply supabase/migrations/029_public_table_privileges.sql (and 009–011)."
+      : "";
     return NextResponse.json(
       {
         error: countError.message,
-        hint: "Apply supabase/migrations/009_admin_password_users.sql and 010_admin_email_reset.sql",
+        hint:
+          "Apply supabase/migrations/009_admin_password_users.sql, 010_admin_email_reset.sql, and 029_public_table_privileges.sql." +
+          privilegeHint,
       },
       { status: 503 },
     );
@@ -70,6 +95,30 @@ export async function POST(request: NextRequest) {
   const isBootstrap = (existingCount ?? 0) === 0;
   if (!isBootstrap && !(await requireAdmin())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (isBootstrap) {
+    const expected = await resolveAdminBootstrapSecret();
+    if (!expected) {
+      return NextResponse.json(
+        {
+          error:
+            "First-admin bootstrap requires ADMIN_BOOTSTRAP_SECRET or ADMIN_SESSION_SECRET on the server.",
+          hint: "Set ADMIN_SESSION_SECRET (and optionally ADMIN_BOOTSTRAP_SECRET) in Coolify / .env.local, then retry.",
+        },
+        { status: 503 },
+      );
+    }
+    const provided = readBootstrapSecretFromBody(body);
+    if (!provided || !secretsEqual(provided, expected)) {
+      return NextResponse.json(
+        {
+          error: "Invalid bootstrap secret.",
+          hint: "Enter the same value as ADMIN_BOOTSTRAP_SECRET (or ADMIN_SESSION_SECRET if bootstrap secret is unset).",
+        },
+        { status: 401 },
+      );
+    }
   }
 
   const deleteParsed = adminDeleteSchema.safeParse(body);
@@ -160,7 +209,9 @@ export async function POST(request: NextRequest) {
   if (error) {
     const message = /duplicate|unique/i.test(error.message)
       ? "Username or email is already taken."
-      : error.message;
+      : /permission denied/i.test(error.message)
+        ? `${error.message} Apply supabase/migrations/029_public_table_privileges.sql.`
+        : error.message;
     return NextResponse.json({ error: message }, { status: 400 });
   }
 

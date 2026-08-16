@@ -1,48 +1,40 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient as createSupabaseJsClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import {
+  isPlaceholderKey,
+  isPlaceholderSupabaseUrl,
+  resolveServerEnv,
+} from "@/lib/env/server";
 
 function readEnv(name: string): string | undefined {
   const fromProcess = process.env[name]?.trim();
-  if (fromProcess) return fromProcess;
-  return undefined;
-}
-
-/** Prefer process.env; fall back to Cloudflare Worker bindings when present. */
-async function resolveEnv(name: string): Promise<string | undefined> {
-  const direct = readEnv(name);
-  if (direct) return direct;
-  try {
-    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
-    const ctx = await getCloudflareContext({ async: true });
-    const value = (ctx?.env as Record<string, unknown> | undefined)?.[name];
-    if (typeof value === "string" && value.trim()) return value.trim();
-  } catch {
-    // Local Next.js / non-Cloudflare runtimes
-  }
-  return undefined;
+  return fromProcess || undefined;
 }
 
 export const hasSupabaseConfig = () => {
   const url = readEnv("NEXT_PUBLIC_SUPABASE_URL");
   const anon = readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
-  return Boolean(url && anon && !url.includes("your-project") && anon !== "your-anon-key");
+  return Boolean(url && anon && !isPlaceholderSupabaseUrl(url) && !isPlaceholderKey(anon));
 };
 
 /** Async check that also reads Cloudflare Worker bindings. */
 export async function hasSupabaseConfigAsync(): Promise<boolean> {
   if (hasSupabaseConfig()) return true;
-  const url = await resolveEnv("NEXT_PUBLIC_SUPABASE_URL");
-  const anon = await resolveEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
-  return Boolean(url && anon && !url.includes("your-project") && anon !== "your-anon-key");
+  const url = await resolveServerEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const anon = await resolveServerEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  return Boolean(url && anon && !isPlaceholderSupabaseUrl(url) && !isPlaceholderKey(anon));
 }
 
 export async function createClient() {
-  const url = (await resolveEnv("NEXT_PUBLIC_SUPABASE_URL")) || readEnv("NEXT_PUBLIC_SUPABASE_URL");
-  const anon = (await resolveEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")) || readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
-  if (!url || !anon) {
+  const url =
+    (await resolveServerEnv("NEXT_PUBLIC_SUPABASE_URL")) || readEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const anon =
+    (await resolveServerEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")) ||
+    readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  if (!url || !anon || isPlaceholderSupabaseUrl(url) || isPlaceholderKey(anon)) {
     throw new Error(
-      "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+      "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (Coolify env or .env.local).",
     );
   }
   const cookieStore = await cookies();
@@ -63,12 +55,12 @@ export async function createClient() {
 /** Bypasses RLS for trusted server-side admin routes. Never use the anon key here. */
 export async function createServiceClient() {
   const url =
-    (await resolveEnv("NEXT_PUBLIC_SUPABASE_URL")) || readEnv("NEXT_PUBLIC_SUPABASE_URL");
+    (await resolveServerEnv("NEXT_PUBLIC_SUPABASE_URL")) || readEnv("NEXT_PUBLIC_SUPABASE_URL");
   const key =
-    (await resolveEnv("SUPABASE_SERVICE_ROLE_KEY")) || readEnv("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !key) {
+    (await resolveServerEnv("SUPABASE_SERVICE_ROLE_KEY")) || readEnv("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || isPlaceholderSupabaseUrl(url) || !key || isPlaceholderKey(key)) {
     throw new Error(
-      "SUPABASE_SERVICE_ROLE_KEY is missing at runtime. In Cloudflare, set it under Worker Settings → Variables and Secrets (Runtime), not only Build variables. Locally set it in .env.local.",
+      "SUPABASE_SERVICE_ROLE_KEY is missing at runtime. Set it as a server-only secret in Coolify (or Cloudflare Worker Runtime Secrets / .env.local). Never expose it as NEXT_PUBLIC_*.",
     );
   }
   return createSupabaseJsClient(url, key, {

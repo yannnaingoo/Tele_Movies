@@ -103,5 +103,5 @@ Admin → Titles → Sync uses **HTTP + cheerio** (no Playwright / no Chromium).
 2. Import into Cloudflare Workers Builds.
 3. Root `nextjs-frontend`, build `npm run cf:build`, deploy `npx wrangler deploy --keep-vars`.
 4. Add **Build** + **Runtime** env vars (see table above) → redeploy.
-5. Apply Supabase migrations through `028` (esp. `009` / `010` for admin login).
+5. Apply Supabase migrations through `029` (esp. `009` / `010` for admin login, `029` for table privileges).
 6. Smoke: `https://your-domain/api/health/db`, homepage, `/admin/login`.

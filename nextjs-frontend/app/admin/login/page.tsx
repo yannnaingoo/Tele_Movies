@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [bootstrapSecret, setBootstrapSecret] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<AuthStatus | null>(null);
@@ -40,7 +41,13 @@ export default function LoginPage() {
         const create = await fetch("/api/admin/admins", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ username, email, password, role: "superadmin" }),
+          body: JSON.stringify({
+            username,
+            email,
+            password,
+            role: "superadmin",
+            bootstrapSecret,
+          }),
         });
         const created = await create.json();
         if (!create.ok || created.error) {
@@ -86,7 +93,7 @@ export default function LoginPage() {
           </h1>
           <p className="text-sm text-zinc-400">
             {bootstrap
-              ? "No admin accounts exist yet. Create a username, email, and password."
+              ? "No admin accounts exist yet. Create the first admin using your server bootstrap secret."
               : "Sign in with your admin username or email."}
           </p>
         </div>
@@ -95,9 +102,9 @@ export default function LoginPage() {
           <p className="rounded-lg border border-amber-700/50 bg-amber-950/40 p-3 text-sm text-amber-100">
             {status.configError || (
               <>
-                Admin users table not ready. Apply{" "}
-                <code className="text-xs">009_admin_password_users.sql</code> and{" "}
-                <code className="text-xs">010_admin_email_reset.sql</code>.
+                Admin users table not ready. Apply migrations{" "}
+                <code className="text-xs">009</code>–<code className="text-xs">011</code> and{" "}
+                <code className="text-xs">029</code>.
               </>
             )}
           </p>
@@ -129,6 +136,19 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@gmail.com"
+              />
+            </label>
+            <label className="admin-label">
+              Bootstrap secret
+              <input
+                className="admin-input"
+                type="password"
+                autoComplete="off"
+                required
+                minLength={8}
+                value={bootstrapSecret}
+                onChange={(e) => setBootstrapSecret(e.target.value)}
+                placeholder="ADMIN_BOOTSTRAP_SECRET or ADMIN_SESSION_SECRET"
               />
             </label>
           </>

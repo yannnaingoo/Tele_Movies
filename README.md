@@ -1,39 +1,38 @@
 # MMTele Movies
 
-Next.js public watch site + admin console on **Cloudflare Workers** (OpenNext), with Supabase. Discover scraping, Telegram posting, and link health all run **serverless** — no VPS required.
+Next.js public watch site + admin console. Deploy on **Coolify (Node)** or **Cloudflare Workers (OpenNext)** with a **dedicated Supabase project** per environment. Discover scraping, Telegram posting, and link health run in-process — no Python VPS required for production.
 
 ## Repository layout
 
 | Path | Role |
 |------|------|
-| `nextjs-frontend/` | Next.js 15 app (public site, admin, APIs, serverless scrape, crons) |
+| `nextjs-frontend/` | Next.js 15 app (public site, admin, APIs, serverless scrape) |
 | `python-scraper/` | **Legacy** local reference only (not needed for production) |
-| `supabase/migrations/` | Ordered SQL migrations (`001` … `028`) |
+| `supabase/migrations/` | Ordered SQL migrations (`001` … `029`) |
 | `scripts/` | Helper scripts for applying migrations |
 | `docs/` | Maintenance documentation |
+
+## Fresh clone → working app
+
+1. Create a **new** Supabase project (do not reuse another env’s DB).  
+2. Apply **all** migrations `001` → `029` ([docs/DATABASE.md](docs/DATABASE.md)).  
+3. Copy `nextjs-frontend/.env.example` → env for local / Coolify / Cloudflare with **this** project’s keys.  
+4. Deploy: **[docs/COOLIFY_DEPLOY.md](docs/COOLIFY_DEPLOY.md)** or **[docs/CLOUDFLARE_DEPLOY.md](docs/CLOUDFLARE_DEPLOY.md)**.  
+5. Open `/admin/login` → create first admin with bootstrap secret.
+
+There is **no** hidden dependency on any previous Supabase project.
 
 ## Documentation
 
 See **[docs/README.md](docs/README.md)** for the full index.
 
-## Deploy to Cloudflare (GitHub) — serverless
-
-1. Follow **[docs/GIT_PUSH.md](docs/GIT_PUSH.md)** to create the repo and `git push`.
-2. Follow **[docs/CLOUDFLARE_DEPLOY.md](docs/CLOUDFLARE_DEPLOY.md)** for Workers Builds, env vars, custom domain, and built-in Cron Triggers.
-
-```bash
-cd nextjs-frontend
-npm ci
-npm run cf:build
-```
-
 ## Local development
 
 ```bash
-# Apply SQL in supabase/migrations/ (001 → 028)
+# Apply SQL in supabase/migrations/ (001 → 029)
 
 cd nextjs-frontend
-cp .env.example .env.local   # fill credentials (no SCRAPER_TRIGGER_* needed)
+cp .env.example .env.local   # fill THIS project's credentials
 npm install
 npm run dev -- --hostname 127.0.0.1 --port 3000
 ```
@@ -41,13 +40,10 @@ npm run dev -- --hostname 127.0.0.1 --port 3000
 - Site: http://127.0.0.1:3000  
 - Admin: http://127.0.0.1:3000/admin/login  
 
-Discover → **Run scraper now** runs in-process against Supabase.
-
 ## Stack summary
 
-- **Hosting:** Cloudflare Workers + custom domain  
-- **DB:** Supabase  
-- **Crons:** Cloudflare Cron Triggers (`worker.ts`)  
-- **Scrape:** Next.js `lib/scraper/*` (EPorner/RedTube APIs + cheerio HTML sources)  
+- **Hosting:** Coolify (Node) or Cloudflare Workers  
+- **DB:** Supabase (schema + privileges fully in repo migrations)  
+- **Scrape:** Next.js `lib/scraper/*`  
 
-Keep `SUPABASE_SERVICE_ROLE_KEY` server-only.
+Keep `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_*` secrets server-only (never `NEXT_PUBLIC_`).
