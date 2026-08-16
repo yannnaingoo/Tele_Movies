@@ -8,9 +8,24 @@ function readProcessEnv(name: string): string | undefined {
   return value || undefined;
 }
 
+/** True while `next build` / export is collecting page data (Coolify/Nixpacks). */
+function isNextBuildPhase(): boolean {
+  const phase = process.env.NEXT_PHASE;
+  return phase === "phase-production-build" || phase === "phase-export";
+}
+
 export async function resolveServerEnv(name: string): Promise<string | undefined> {
   const direct = readProcessEnv(name);
   if (direct) return direct;
+
+  // Never spawn Wrangler/miniflare during Docker/Nixpacks builds — causes OOM / exit 255.
+  if (isNextBuildPhase()) return undefined;
+
+  // Plain Node runtime (Coolify): env vars come from process.env only.
+  if (process.env.NEXT_RUNTIME === "nodejs" && !process.env.CF_PAGES) {
+    return undefined;
+  }
+
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     const ctx = await getCloudflareContext({ async: true });

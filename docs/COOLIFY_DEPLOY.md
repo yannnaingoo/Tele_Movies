@@ -40,7 +40,21 @@ done
 | **Port** | `3000` |
 | **Domain** | Your domain (any) — do not hardcode in the repo |
 
-Root `package.json` exists so Nixpacks can detect Node even if Base Directory is unset; **prefer Base Directory = `nextjs-frontend`**.
+Root `package.json` exists so Nixpacks can detect Node even if Base Directory is unset; **always set Base Directory = `nextjs-frontend`** to avoid duplicate lockfile warnings.
+
+### Build env (important)
+
+| Variable | Build time | Runtime |
+|----------|------------|---------|
+| `NODE_ENV` | **Off** (runtime only) — or use `development` at build | `production` |
+| `NEXT_PUBLIC_SUPABASE_URL` | **On** | **On** |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **On** | **On** |
+| `SUPABASE_SERVICE_ROLE_KEY` | Off (runtime only) | **On** |
+| `ADMIN_SESSION_SECRET` | Off (runtime only) | **On** |
+
+Coolify warns when `NODE_ENV=production` is available at build time — it skips devDependencies (`typescript`, etc.) and can break `next build`.
+
+If the build dies at **“Collecting page data”** with exit code **255**, increase the server/build container memory (≥ **2 GB** RAM recommended for Next.js 15).
 
 ## 3. Environment variables (Coolify)
 
