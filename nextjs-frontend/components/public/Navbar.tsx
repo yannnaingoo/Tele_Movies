@@ -63,7 +63,7 @@ export function Navbar({ siteName, identity, links = [] }: Props) {
   }
 
   const linkClass = (active: boolean) =>
-    `rounded px-2 py-1 text-sm transition ${active ? "theme-nav-link-active" : ""}`;
+    `rounded-lg px-2 py-1 text-sm font-medium transition ${active ? "theme-nav-link-active" : ""}`;
 
   const inactiveLinkStyle = { color: "var(--color-muted)" } as const;
 

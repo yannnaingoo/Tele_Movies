@@ -79,7 +79,7 @@ export function TopNavCategoryBar({
               <Link
                 key={link.id}
                 href={link.href}
-                className={`rounded px-2 py-1 text-sm transition ${active ? "theme-nav-link-active" : ""}`}
+                className={`rounded-lg px-2 py-1 text-sm font-medium transition ${active ? "theme-nav-link-active" : ""}`}
                 style={active ? undefined : { color: "var(--color-muted)" }}
                 target={link.open_in_new_tab ? "_blank" : undefined}
                 rel={link.open_in_new_tab ? "noopener noreferrer" : undefined}

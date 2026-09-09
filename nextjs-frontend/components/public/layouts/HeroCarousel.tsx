@@ -47,19 +47,19 @@ export function HeroCarousel({ videos }: { videos: PublicVideo[] }) {
         >
           Featured
         </p>
-        <h1 className="font-display max-w-2xl text-3xl font-extrabold sm:text-5xl">{hero.title}</h1>
+        <h1 className="font-display max-w-2xl text-3xl font-semibold tracking-tight sm:text-5xl">{hero.title}</h1>
         {typeof hero.views === "number" && (
-          <p className="mt-2 text-sm" style={{ color: "var(--color-muted)" }}>
+          <p className="mt-2 text-sm font-normal" style={{ color: "var(--color-muted)" }}>
             {hero.views.toLocaleString()} views
           </p>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Link href={`/watch/${hero.id}`} className="theme-btn-primary rounded px-5 py-2.5 text-sm">
+          <Link href={`/watch/${hero.id}`} className="theme-btn-primary px-5 py-2.5 text-sm">
             Watch now
           </Link>
           <Link
             href="/videos"
-            className="rounded px-5 py-2.5 text-sm font-medium"
+            className="rounded-xl px-5 py-2.5 text-sm font-medium"
             style={{
               background: "color-mix(in srgb, var(--color-text) 12%, transparent)",
               color: "var(--color-text)",

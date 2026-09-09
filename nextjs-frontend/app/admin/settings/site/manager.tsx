@@ -197,7 +197,7 @@ export default function SiteIdentityManager() {
           <div
             className="overflow-hidden rounded-xl border border-white/10 px-4 py-3"
             style={{
-              background: "var(--color-bg, #09090b)",
+              background: "var(--color-bg, #0b0f19)",
               borderColor: "rgba(255,255,255,0.1)",
             }}
           >

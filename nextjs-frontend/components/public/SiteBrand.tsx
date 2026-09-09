@@ -33,8 +33,8 @@ export function SiteBrand({ identity, className = "", size = "default" }: Props)
 
   const textClass =
     size === "compact"
-      ? "font-display text-lg font-bold tracking-tight"
-      : "font-display text-xl tracking-wide sm:text-2xl";
+      ? "font-display text-lg font-semibold tracking-tight"
+      : "font-display text-xl font-semibold tracking-tight sm:text-2xl";
 
   return (
     <Link

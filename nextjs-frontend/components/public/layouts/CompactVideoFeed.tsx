@@ -18,20 +18,20 @@ export function CompactVideoFeed({ videos }: { videos: PublicVideo[] }) {
         <Link
           key={video.id}
           href={`/watch/${video.id}`}
-          className="theme-list-item group sm:rounded-lg sm:border sm:px-2 sm:!grid-cols-[8rem_1fr]"
+          className="theme-video-card theme-list-item group sm:!grid-cols-[8rem_1fr] sm:rounded-xl sm:border sm:px-2"
           style={{ borderColor: "var(--color-border)" }}
         >
           <Thumbnail
-            className="aspect-video w-full rounded object-cover"
+            className="aspect-video w-full rounded-lg object-cover"
             src={video.thumbnail_url}
             alt={video.title}
           />
           <div className="min-w-0 self-center space-y-1 py-1">
-            <h2 className="line-clamp-3 text-[15px] font-semibold leading-snug" style={{ color: "var(--color-text)" }}>
+            <h2 className="line-clamp-3 text-[15px] font-semibold leading-snug tracking-tight" style={{ color: "var(--color-text)" }}>
               {video.title}
             </h2>
             {typeof video.views === "number" && (
-              <p className="text-xs" style={{ color: "var(--color-muted)" }}>
+              <p className="text-xs font-normal" style={{ color: "var(--color-muted)" }}>
                 {video.views.toLocaleString()} views
               </p>
             )}

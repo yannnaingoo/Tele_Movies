@@ -46,7 +46,7 @@ export function HomeByLayout({
     return (
       <main className="shell max-w-7xl space-y-4 !pt-5 pb-10">
         <div className="flex items-end justify-between gap-3">
-          <h1 className="font-display text-2xl font-bold">Latest</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Latest</h1>
           <Link href="/videos" className="text-link text-sm">
             Browse all
           </Link>
@@ -67,7 +67,7 @@ export function HomeByLayout({
       <main className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:max-w-5xl">
         <section>
           <div className="mb-4 flex items-end justify-between gap-3">
-            <h1 className="font-display text-xl font-bold">Latest</h1>
+            <h1 className="font-display text-xl font-semibold tracking-tight">Latest</h1>
             <Link href="/videos" className="text-link text-sm">
               View all
             </Link>
@@ -76,7 +76,7 @@ export function HomeByLayout({
         </section>
         <section>
           <div className="mb-4 flex items-end justify-between gap-3">
-            <h2 className="font-display text-xl font-bold">Trending</h2>
+            <h2 className="font-display text-xl font-semibold tracking-tight">Trending</h2>
             <Link href={buildVideosHref({ sort: "trending" })} className="text-link text-sm">
               More
             </Link>
@@ -91,7 +91,7 @@ export function HomeByLayout({
     <main className="shell max-w-7xl space-y-8 !pt-5 pb-10">
       <section>
         <div className="mb-4 flex items-end justify-between gap-3">
-          <h1 className="font-display text-2xl font-bold">Latest</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Latest</h1>
           <Link href="/videos" className="text-link text-sm">
             View all
           </Link>
@@ -100,7 +100,7 @@ export function HomeByLayout({
       </section>
       <section>
         <div className="mb-4 flex items-end justify-between gap-3">
-          <h2 className="font-display text-2xl font-bold">Trending</h2>
+          <h2 className="font-display text-2xl font-semibold tracking-tight">Trending</h2>
           <Link href={buildVideosHref({ sort: "trending" })} className="text-link text-sm">
             More trending
           </Link>

@@ -49,7 +49,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
             smartlinkUrl={smartlink?.url}
             smartlinkClickThreshold={smartlink?.clickThreshold}
           />
-          <h1 className="text-2xl font-bold">{video.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{video.title}</h1>
           <WatchActionRow hostname={hostname} fallbackUrl={smartlink?.url} />
           <AdInserter placement="below_player" ads={ads} />
         </article>
@@ -61,7 +61,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
 
       {related.length > 0 && (
         <section className="space-y-3" aria-labelledby="more-like-this">
-          <h2 id="more-like-this" className="text-lg font-semibold" style={{ color: "var(--color-text)" }}>
+          <h2 id="more-like-this" className="text-lg font-semibold tracking-tight" style={{ color: "var(--color-text)" }}>
             More like this
           </h2>
           <GridVideoList

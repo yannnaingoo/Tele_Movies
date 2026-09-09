@@ -56,10 +56,10 @@ export const DEFAULT_UI_SETTINGS: UiSettings = {
   layoutStyle: "modern_grid",
   navStyle: "top_drawer",
   primaryColor: "#f59e0b",
-  backgroundColor: "#09090b",
-  surfaceColor: "#18181b",
-  textColor: "#fafafa",
-  mutedTextColor: "#a1a1aa",
+  backgroundColor: "#0b0f19",
+  surfaceColor: "#111827",
+  textColor: "#f9fafb",
+  mutedTextColor: "#9ca3af",
 };
 
 /** Combined layout + navigation presets shown in admin (Themes 1–5). */
@@ -146,12 +146,12 @@ export const UI_THEME_OPTIONS = LAYOUT_PACKAGES.map((pkg) => ({
 export const UI_COLOR_PALETTES: UiColorPalette[] = [
   {
     id: "amber-dark",
-    label: "Amber Dark",
+    label: "Cinema Amber",
     primaryColor: "#f59e0b",
-    backgroundColor: "#09090b",
-    surfaceColor: "#18181b",
-    textColor: "#fafafa",
-    mutedTextColor: "#a1a1aa",
+    backgroundColor: "#0b0f19",
+    surfaceColor: "#111827",
+    textColor: "#f9fafb",
+    mutedTextColor: "#9ca3af",
   },
   {
     id: "netflix-red",
@@ -246,27 +246,42 @@ export function normalizeUiSettings(input: Partial<Record<string, unknown>> | nu
     return isHexColor(value) ? value.toLowerCase() : fallback;
   };
 
+  let primaryColor = pickColor("primaryColor", "primary_color", DEFAULT_UI_SETTINGS.primaryColor);
+  let backgroundColor = pickColor(
+    "backgroundColor",
+    "background_color",
+    DEFAULT_UI_SETTINGS.backgroundColor,
+  );
+  let surfaceColor = pickColor("surfaceColor", "surface_color", DEFAULT_UI_SETTINGS.surfaceColor);
+  let textColor = pickColor("textColor", "text_color", DEFAULT_UI_SETTINGS.textColor);
+  let mutedTextColor = pickColor(
+    "mutedTextColor",
+    "muted_text_color",
+    DEFAULT_UI_SETTINGS.mutedTextColor,
+  );
+
+  // Lift the previous zinc "Amber Dark" defaults to the cinema palette.
+  if (backgroundColor === "#09090b" && surfaceColor === "#18181b") {
+    backgroundColor = DEFAULT_UI_SETTINGS.backgroundColor;
+    surfaceColor = DEFAULT_UI_SETTINGS.surfaceColor;
+    if (textColor === "#fafafa") textColor = DEFAULT_UI_SETTINGS.textColor;
+    if (mutedTextColor === "#a1a1aa") mutedTextColor = DEFAULT_UI_SETTINGS.mutedTextColor;
+  }
+
   return {
     theme,
     layoutStyle,
     navStyle,
-    primaryColor: pickColor("primaryColor", "primary_color", DEFAULT_UI_SETTINGS.primaryColor),
-    backgroundColor: pickColor(
-      "backgroundColor",
-      "background_color",
-      DEFAULT_UI_SETTINGS.backgroundColor,
-    ),
-    surfaceColor: pickColor("surfaceColor", "surface_color", DEFAULT_UI_SETTINGS.surfaceColor),
-    textColor: pickColor("textColor", "text_color", DEFAULT_UI_SETTINGS.textColor),
-    mutedTextColor: pickColor(
-      "mutedTextColor",
-      "muted_text_color",
-      DEFAULT_UI_SETTINGS.mutedTextColor,
-    ),
+    primaryColor,
+    backgroundColor,
+    surfaceColor,
+    textColor,
+    mutedTextColor,
   };
 }
 
 export function uiSettingsToCssVars(settings: UiSettings): Record<string, string> {
+  const cinemaSurface = settings.surfaceColor.toLowerCase() === "#111827";
   return {
     "--color-primary": settings.primaryColor,
     "--color-bg": settings.backgroundColor,
@@ -274,8 +289,10 @@ export function uiSettingsToCssVars(settings: UiSettings): Record<string, string
     "--color-surface": settings.surfaceColor,
     "--color-text": settings.textColor,
     "--color-muted": settings.mutedTextColor,
-    "--color-border": mixHex(settings.surfaceColor, "#ffffff", 0.12),
+    "--color-border": cinemaSurface ? "#1f2937" : mixHex(settings.surfaceColor, "#1f2937", 0.55),
     "--color-primary-soft": hexToRgba(settings.primaryColor, 0.16),
+    "--color-telegram": "#229ed9",
+    "--color-download": "#10b981",
   };
 }
 

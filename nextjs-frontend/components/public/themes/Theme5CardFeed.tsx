@@ -19,15 +19,11 @@ export function Theme5CardFeed({ videos }: { videos: PublicVideo[] }) {
         <Link
           key={video.id}
           href={`/watch/${video.id}`}
-          className="group overflow-hidden rounded-2xl border transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/30"
-          style={{
-            background: "var(--color-card-bg)",
-            borderColor: "var(--color-border)",
-          }}
+          className="theme-video-card group"
         >
           <div className="relative overflow-hidden">
             <Thumbnail
-              className="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+              className="aspect-video w-full object-cover transition-transform duration-200 group-hover:scale-[1.04]"
               src={video.thumbnail_url}
               alt={video.title}
             />
@@ -45,12 +41,12 @@ export function Theme5CardFeed({ videos }: { videos: PublicVideo[] }) {
           </div>
           <div className="space-y-1.5 p-3.5">
             <h2
-              className="line-clamp-2 text-sm font-semibold leading-snug"
+              className="line-clamp-2 text-sm font-semibold leading-snug tracking-tight"
               style={{ color: "var(--color-text)" }}
             >
               {video.title}
             </h2>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" style={{ color: "var(--color-muted)" }}>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal" style={{ color: "var(--color-muted)" }}>
               {video.category_name ? <span>{video.category_name}</span> : null}
               {video.category_name && typeof video.views === "number" ? <span>·</span> : null}
               {typeof video.views === "number" ? <span>{formatViews(video.views)}</span> : null}

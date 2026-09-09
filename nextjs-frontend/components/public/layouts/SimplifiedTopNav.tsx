@@ -74,7 +74,7 @@ export function SimplifiedTopNav({
 
           <Link
             href="/"
-            className={`hidden rounded px-2.5 py-1.5 text-sm font-medium transition sm:inline-flex ${
+            className={`hidden rounded-lg px-2.5 py-1.5 text-sm font-medium transition sm:inline-flex ${
               homeActive ? "theme-nav-link-active" : ""
             }`}
             style={homeActive ? undefined : { color: "var(--color-muted)" }}
@@ -107,7 +107,7 @@ export function SimplifiedTopNav({
 
           <button
             type="button"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-800/80"
             style={{ borderColor: "var(--color-border)", color: "var(--color-text)" }}
             aria-label="Open menu"
             aria-expanded={drawerOpen}
@@ -147,12 +147,12 @@ export function SimplifiedTopNav({
           </p>
           <button
             type="button"
-            className="rounded-lg border p-2"
+            className="rounded-xl border border-slate-800/80 p-2"
             style={{ borderColor: "var(--color-border)", color: "var(--color-text)" }}
             aria-label="Close menu"
             onClick={() => setDrawerOpen(false)}
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 

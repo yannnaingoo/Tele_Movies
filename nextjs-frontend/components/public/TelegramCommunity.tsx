@@ -29,7 +29,7 @@ export function TelegramJoinButton({ className = "" }: { className?: string }) {
     <a
       {...TELEGRAM_LINK_PROPS}
       aria-label={label}
-      className={`inline-flex h-full min-h-[3.25rem] w-full max-w-full items-center justify-center gap-2.5 rounded-xl bg-[#229ED9] px-4 py-3 text-center text-sm font-semibold leading-snug text-white shadow-lg shadow-[#229ED9]/30 transition duration-200 hover:-translate-y-0.5 hover:bg-[#1b8fc7] hover:shadow-xl hover:shadow-[#229ED9]/40 sm:px-5 sm:text-base ${className}`}
+      className={`watch-cta-telegram ${className}`}
     >
       <TelegramPlaneIcon className="h-5 w-5 shrink-0" />
       <span>{label}</span>
@@ -50,7 +50,7 @@ export function TelegramIconLink({
       {...TELEGRAM_LINK_PROPS}
       aria-label={label}
       title={label}
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition duration-200 hover:bg-[#229ED9]/15 hover:scale-105 ${className}`}
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition duration-200 hover:bg-[#229ED9]/15 hover:scale-105 ${className}`}
     >
       <TelegramLogoIcon className="h-6 w-6" />
     </a>

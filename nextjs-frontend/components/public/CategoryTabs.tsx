@@ -11,7 +11,9 @@ type Props = {
 };
 
 function tabClass(active: boolean): string {
-  return `rounded-full px-3 py-1.5 text-sm transition ${active ? "theme-btn-primary" : ""}`;
+  return `rounded-full border px-3 py-1.5 text-sm font-medium transition ${
+    active ? "theme-btn-primary border-transparent" : "border-slate-800/80"
+  }`;
 }
 
 function tabStyle(active: boolean): CSSProperties | undefined {

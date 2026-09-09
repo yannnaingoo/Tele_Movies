@@ -35,22 +35,24 @@ export function Pagination({ page, totalPages, category, q, sort }: Props) {
       <Link
         href={prevHref}
         aria-disabled={page <= 1}
-        className={`rounded border px-3 py-1.5 text-sm ${page <= 1 ? "pointer-events-none border-zinc-800 text-zinc-600" : "border-zinc-700 text-zinc-200 hover:bg-zinc-800"}`}
+        className={`rounded-xl border px-3 py-1.5 text-sm ${page <= 1 ? "pointer-events-none border-slate-800 text-cinema-meta" : "border-slate-800 text-cinema-title hover:border-slate-700 hover:bg-cinema-surface"}`}
       >
         Previous
       </Link>
 
       {pages.map((item, index) =>
         item === "…" ? (
-          <span key={`ellipsis-${index}`} className="px-2 text-zinc-500">
+          <span key={`ellipsis-${index}`} className="px-2 text-cinema-meta">
             …
           </span>
         ) : (
           <Link
             key={item}
             href={buildVideosHref({ category, q, sort, page: item })}
-            className={`min-w-9 rounded px-3 py-1.5 text-center text-sm ${
-              item === page ? "bg-amber-500 font-semibold text-zinc-950" : "border border-zinc-700 text-zinc-200 hover:bg-zinc-800"
+            className={`min-w-9 rounded-xl px-3 py-1.5 text-center text-sm ${
+              item === page
+                ? "bg-cinema-accent font-semibold text-cinema-bg"
+                : "border border-slate-800 text-cinema-title hover:border-slate-700 hover:bg-cinema-surface"
             }`}
             aria-current={item === page ? "page" : undefined}
           >
@@ -62,7 +64,7 @@ export function Pagination({ page, totalPages, category, q, sort }: Props) {
       <Link
         href={nextHref}
         aria-disabled={page >= totalPages}
-        className={`rounded border px-3 py-1.5 text-sm ${page >= totalPages ? "pointer-events-none border-zinc-800 text-zinc-600" : "border-zinc-700 text-zinc-200 hover:bg-zinc-800"}`}
+        className={`rounded-xl border px-3 py-1.5 text-sm ${page >= totalPages ? "pointer-events-none border-slate-800 text-cinema-meta" : "border-slate-800 text-cinema-title hover:border-slate-700 hover:bg-cinema-surface"}`}
       >
         Next
       </Link>

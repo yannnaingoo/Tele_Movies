@@ -6,10 +6,10 @@ const PLACEHOLDER =
   "data:image/svg+xml," +
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="No thumbnail">
-      <rect width="640" height="360" fill="#27272a"/>
-      <circle cx="320" cy="168" r="42" fill="#3f3f46"/>
-      <polygon points="308,146 348,168 308,190" fill="#a1a1aa"/>
-      <text x="320" y="250" text-anchor="middle" fill="#71717a" font-family="system-ui,sans-serif" font-size="22">No thumbnail</text>
+      <rect width="640" height="360" fill="#111827"/>
+      <circle cx="320" cy="168" r="42" fill="#1F2937"/>
+      <polygon points="308,146 348,168 308,190" fill="#F59E0B"/>
+      <text x="320" y="250" text-anchor="middle" fill="#9CA3AF" font-family="system-ui,sans-serif" font-size="22">No thumbnail</text>
     </svg>`
   );
 
@@ -47,7 +47,7 @@ export function proxyImageSrc(src?: string | null): string {
 export default function Thumbnail({
   src,
   alt = "",
-  className = "aspect-video w-full rounded object-cover bg-zinc-800",
+  className = "aspect-video w-full rounded-xl object-cover bg-cinema-surface",
 }: Props) {
   const [failed, setFailed] = useState(false);
   const resolved = useMemo(() => {

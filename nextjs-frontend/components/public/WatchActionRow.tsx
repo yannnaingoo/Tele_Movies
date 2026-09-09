@@ -33,7 +33,7 @@ export function WatchActionRow({ hostname, fallbackUrl }: Props) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={DOWNLOAD_LABEL}
-          className="inline-flex h-full min-h-[3.25rem] w-full items-center justify-center gap-2.5 rounded-xl bg-emerald-500 px-4 py-3 text-center text-sm font-semibold leading-snug text-white shadow-lg shadow-emerald-500/30 transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-400 hover:shadow-xl hover:shadow-emerald-400/40 sm:px-5 sm:text-base"
+          className="watch-cta-download"
         >
           <Download className="h-5 w-5 shrink-0" aria-hidden="true" strokeWidth={2.25} />
           <span>{DOWNLOAD_LABEL}</span>

@@ -17,7 +17,7 @@ function SliderRow({
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between gap-3 px-1">
-        <h2 className="font-display text-xl font-bold">{title}</h2>
+        <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
         <Link href={href} className="text-link text-sm">
           See all
         </Link>
@@ -26,16 +26,16 @@ function SliderRow({
         {videos.map((video) => (
           <Link key={video.id} href={`/watch/${video.id}`} className="theme-video-card group">
             <Thumbnail
-              className="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+              className="aspect-video w-full object-cover transition-transform duration-200 group-hover:scale-[1.04]"
               src={video.thumbnail_url}
               alt={video.title}
             />
             <div className="space-y-1 p-3">
-              <h3 className="line-clamp-2 text-sm font-medium leading-snug" style={{ color: "var(--color-text)" }}>
+              <h3 className="line-clamp-2 text-sm font-semibold leading-snug tracking-tight" style={{ color: "var(--color-text)" }}>
                 {video.title}
               </h3>
               {typeof video.views === "number" && (
-                <p className="text-xs" style={{ color: "var(--color-muted)" }}>
+                <p className="text-xs font-normal" style={{ color: "var(--color-muted)" }}>
                   {video.views.toLocaleString()} views
                 </p>
               )}

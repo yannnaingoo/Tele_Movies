@@ -27,17 +27,19 @@ export function GridVideoList({ videos, className }: Props) {
     >
       {videos.map((video) => (
         <Link key={video.id} href={`/watch/${video.id}`} className="theme-video-card group">
+          <div className="relative overflow-hidden">
           <Thumbnail
-            className="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+            className="aspect-video w-full object-cover transition-transform duration-200 group-hover:scale-[1.04]"
             src={video.thumbnail_url}
             alt={video.title}
           />
+          </div>
           <div className="space-y-1 p-2.5">
-            <h2 className="line-clamp-2 text-sm font-medium leading-snug" style={{ color: "var(--color-text)" }}>
+            <h2 className="line-clamp-2 text-sm font-semibold leading-snug tracking-tight" style={{ color: "var(--color-text)" }}>
               {video.title}
             </h2>
             {typeof video.views === "number" && (
-              <p className="text-xs" style={{ color: "var(--color-muted)" }}>
+              <p className="text-xs font-normal" style={{ color: "var(--color-muted)" }}>
                 {video.views.toLocaleString()} views
               </p>
             )}

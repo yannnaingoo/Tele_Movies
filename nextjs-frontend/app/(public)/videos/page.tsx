@@ -49,7 +49,7 @@ export default async function VideosPage({ searchParams }: { searchParams: Searc
     logDataStoreError("public/videos", error);
     return (
       <main className="shell space-y-4 !pt-6">
-        <h1 className="font-display text-3xl font-bold">Browse videos</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight">Browse videos</h1>
         <DatabaseErrorBanner message={formatDataStoreError(error)} />
       </main>
     );

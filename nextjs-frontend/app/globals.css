@@ -3,36 +3,41 @@
 @tailwind utilities;
 
 :root {
-  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --admin-sidebar: 16.5rem;
   --admin-sidebar-collapsed: 4.75rem;
   --admin-accent: #e11d48;
   --admin-accent-soft: rgba(225, 29, 72, 0.14);
-  /* Public theme defaults (overridden from DB via layout injection) */
+  /* Cinema palette (overridden from DB via layout injection) */
   --color-primary: #f59e0b;
-  --color-bg: #09090b;
-  --color-card-bg: #18181b;
-  --color-surface: #18181b;
-  --color-text: #fafafa;
-  --color-muted: #a1a1aa;
-  --color-border: #27272a;
+  --color-bg: #0b0f19;
+  --color-card-bg: #111827;
+  --color-surface: #111827;
+  --color-text: #f9fafb;
+  --color-muted: #9ca3af;
+  --color-border: #1f2937;
   --color-primary-soft: rgba(245, 158, 11, 0.16);
+  --color-telegram: #229ed9;
+  --color-download: #10b981;
 }
 
 body {
-  @apply antialiased;
+  @apply antialiased font-sans;
   font-family: var(--font-body);
   color: var(--color-text);
   background-color: var(--color-bg);
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, color-mix(in srgb, var(--color-primary) 12%, transparent), transparent),
-    linear-gradient(180deg, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 88%, #000) 40%, var(--color-bg) 100%);
+    radial-gradient(ellipse 90% 55% at 50% -18%, color-mix(in srgb, var(--color-primary) 10%, transparent), transparent 58%),
+    radial-gradient(ellipse 50% 40% at 100% 0%, color-mix(in srgb, #1d4ed8 8%, transparent), transparent 50%),
+    linear-gradient(180deg, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 92%, #000) 100%);
   min-height: 100vh;
 }
 
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  font-weight: 600;
 }
 
 .shell {
@@ -41,14 +46,35 @@ body {
 
 .card {
   border-radius: 0.75rem;
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-card-bg) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+  background: color-mix(in srgb, var(--color-card-bg) 94%, transparent);
   padding: 1rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.65);
 }
 
 .public-shell {
   font-family: var(--font-body);
+  color: var(--color-text);
+  --color-primary: #f59e0b;
+  --color-bg: #0b0f19;
+  --color-card-bg: #111827;
+  --color-surface: #111827;
+  --color-text: #f9fafb;
+  --color-muted: #9ca3af;
+  --color-border: #1f2937;
+  --color-primary-soft: rgba(245, 158, 11, 0.16);
+}
+
+body:has(.public-shell) {
+  --color-primary: #f59e0b;
+  --color-bg: #0b0f19;
+  --color-card-bg: #111827;
+  --color-surface: #111827;
+  --color-text: #f9fafb;
+  --color-muted: #9ca3af;
+  --color-border: #1f2937;
+  --color-primary-soft: rgba(245, 158, 11, 0.16);
+  background-color: var(--color-bg);
   color: var(--color-text);
 }
 
@@ -60,20 +86,22 @@ body {
 .theme-video-card {
   overflow: hidden;
   border-radius: 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--color-border) 90%, transparent);
-  background: color-mix(in srgb, var(--color-card-bg) 88%, transparent);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  border: 1px solid color-mix(in srgb, #1f2937 80%, transparent);
+  background: var(--color-card-bg);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.65);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .theme-video-card:hover {
-  border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
-  background: var(--color-card-bg);
+  border-color: #334155;
+  box-shadow: 0 18px 40px -20px rgba(245, 158, 11, 0.28);
 }
 
 .theme-btn-primary {
   background: var(--color-primary);
-  color: #0a0a0a;
+  color: #0b0f19;
   font-weight: 600;
+  border-radius: 0.75rem;
 }
 
 .theme-btn-primary:hover {
@@ -81,14 +109,28 @@ body {
 }
 
 .theme-nav {
-  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
-  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+  background: color-mix(in srgb, var(--color-bg) 80%, transparent);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .theme-nav-link-active {
   background: var(--color-primary-soft);
-  color: color-mix(in srgb, var(--color-primary) 70%, white);
+  color: var(--color-primary);
+}
+
+.watch-cta-telegram,
+.watch-cta-download {
+  @apply inline-flex h-full min-h-[3.25rem] w-full items-center justify-center gap-2.5 rounded-xl px-5 py-3 text-center text-sm font-semibold leading-snug text-white transition-all duration-200;
+}
+
+.watch-cta-telegram {
+  @apply bg-[#229ED9] shadow-lg shadow-[#229ED9]/25 hover:bg-[#1b8fc7] hover:shadow-xl hover:shadow-[#229ED9]/35;
+}
+
+.watch-cta-download {
+  @apply bg-[#10B981] shadow-lg shadow-[#10B981]/25 hover:bg-emerald-400 hover:shadow-xl hover:shadow-[#10B981]/35;
 }
 
 .theme-slider {
@@ -118,18 +160,15 @@ body {
   background: color-mix(in srgb, var(--color-primary) 6%, transparent);
 }
 
-html[data-layout="minimal_compact"] .theme-video-card {
-  border-radius: 0.25rem;
+html[data-layout="minimal_compact"] .theme-video-card,
+html[data-theme="minimal"] .theme-video-card {
+  border-radius: 0.75rem;
 }
 
 html[data-layout="netflix_slider"] .shell,
 html[data-layout="compact_grid"] .shell,
 html[data-layout="card_feed"] .shell {
   max-width: 80rem;
-}
-
-html[data-theme="minimal"] .theme-video-card {
-  border-radius: 0.25rem;
 }
 
 html[data-theme="netflix"] .shell {

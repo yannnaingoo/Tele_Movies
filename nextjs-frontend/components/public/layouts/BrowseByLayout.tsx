@@ -39,7 +39,7 @@ export function BrowseByLayout({
     <div className="flex gap-2 text-sm">
       <Link
         href={buildVideosHref({ category, q, sort: "latest", page: 1 })}
-        className={`rounded px-3 py-1.5 ${sort === "latest" ? "theme-btn-primary" : ""}`}
+        className={`rounded-xl px-3 py-1.5 font-medium ${sort === "latest" ? "theme-btn-primary" : "border border-slate-800"}`}
         style={
           sort === "latest"
             ? undefined
@@ -50,7 +50,7 @@ export function BrowseByLayout({
       </Link>
       <Link
         href={buildVideosHref({ category, q, sort: "trending", page: 1 })}
-        className={`rounded px-3 py-1.5 ${sort === "trending" ? "theme-btn-primary" : ""}`}
+        className={`rounded-xl px-3 py-1.5 font-medium ${sort === "trending" ? "theme-btn-primary" : "border border-slate-800"}`}
         style={
           sort === "trending"
             ? undefined
@@ -72,8 +72,8 @@ export function BrowseByLayout({
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-1 text-sm" style={{ color: "var(--color-muted)" }}>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>
+          <p className="mt-1 text-sm font-normal" style={{ color: "var(--color-muted)" }}>
             {total.toLocaleString()} video{total === 1 ? "" : "s"}
           </p>
         </div>

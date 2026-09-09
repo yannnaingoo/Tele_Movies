@@ -487,7 +487,7 @@ export function VideoPlayer({
 
   const wrapPlayer = (node: ReactNode) => (
     <VpnNoticeGate>
-      <div className="relative w-full">
+      <div className="relative w-full overflow-hidden rounded-xl border border-slate-800/80 bg-cinema-bg">
         {node}
         {smartlink ? <SmartlinkClickInterceptor config={smartlink} /> : null}
       </div>
@@ -535,8 +535,8 @@ export function VideoPlayer({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-      <p className="text-sm text-zinc-400">Video currently unavailable.</p>
+    <div className="space-y-2 rounded-xl border border-slate-800 bg-cinema-surface/80 p-4">
+      <p className="text-sm font-normal text-cinema-meta">Video currently unavailable.</p>
       <p className="text-xs text-zinc-500">No playable native stream on this video.</p>
     </div>
   );
