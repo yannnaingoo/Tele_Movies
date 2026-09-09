@@ -2,8 +2,14 @@ import Link from "next/link";
 import Thumbnail from "@/components/video/Thumbnail";
 import type { PublicVideo } from "@/lib/videos/public";
 
+type Props = {
+  videos: PublicVideo[];
+  /** Override the default 2–6 column catalog grid (e.g. watch-page suggestions). */
+  className?: string;
+};
+
 /** Dense responsive grid (4–6 columns on large screens). */
-export function GridVideoList({ videos }: { videos: PublicVideo[] }) {
+export function GridVideoList({ videos, className }: Props) {
   if (videos.length === 0) {
     return (
       <section className="card" style={{ color: "var(--color-muted)" }}>
@@ -13,7 +19,12 @@ export function GridVideoList({ videos }: { videos: PublicVideo[] }) {
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+    <div
+      className={
+        className ??
+        "grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+      }
+    >
       {videos.map((video) => (
         <Link key={video.id} href={`/watch/${video.id}`} className="theme-video-card group">
           <Thumbnail

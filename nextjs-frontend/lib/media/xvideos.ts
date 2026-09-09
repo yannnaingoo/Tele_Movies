@@ -73,8 +73,8 @@ export function buildXVideosFamilyEmbedUrl(
 }
 
 /**
- * Prefer official embedframe over signed CDN MP4/HLS — CDN often fails via
- * server-side proxy (DNS/hotlink) while the browser can load embeds directly.
+ * Prefer official embedframe as a *metadata* fallback. Native HLS/MP4 from the
+ * watch page is used for playback so embed ads never load.
  */
 export function preferXVideosFamilyStablePlayback(input: {
   sourceUrl?: string | null;
@@ -98,7 +98,7 @@ export function preferXVideosFamilyStablePlayback(input: {
     (input.embedUrl?.includes("embedframe") ? input.embedUrl : null);
 
   return {
-    streamUrl: null,
+    streamUrl: input.streamUrl ?? null,
     embedUrl: embedUrl ?? input.embedUrl ?? null,
     isFamily: true,
   };

@@ -5,9 +5,8 @@ import Hls from "hls.js";
 import { clampSmartlinkClicks, extractSmartlinkUrl } from "@/lib/ads/smartlink";
 import { SmartlinkClickInterceptor } from "@/components/ads/SmartlinkClickInterceptor";
 import { VpnNoticeGate } from "@/components/video/VpnNoticeGate";
-import { isEpornerUrl, preferStableTubePlayback } from "@/lib/media/tubePlayback";
-import { isRedTubeUrl } from "@/lib/media/redtube";
-import { isXVideosFamilyUrl } from "@/lib/media/xvideos";
+import { isAdInjectingTubeUrl } from "@/lib/media/tubePlayback";
+import { isNativeMediaUrl, looksLikeDirectMedia, looksLikeHls } from "@/lib/media/extractPlayback";
 
 type Props = {
   videoId?: string;
@@ -45,13 +44,6 @@ const EMBED_HOST_HINTS = [
   "upstream.to",
   "t.me",
   "telegram.org",
-  "iframe.",
-  "embed.",
-  "player.",
-  "xnxx.com",
-  "xvideos.com",
-  "redtube.com",
-  "eporner.com",
 ];
 
 function isHttpUrl(value: string): boolean {
@@ -63,30 +55,31 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-function looksLikeHls(url: string): boolean {
-  const lower = url.toLowerCase();
-  return lower.includes(".m3u8") || lower.includes("application/vnd.apple.mpegurl");
+function looksLikeHlsUrl(url: string): boolean {
+  return looksLikeHls(url);
 }
 
-function looksLikeDirectMedia(url: string): boolean {
-  const path = url.split("?")[0]?.toLowerCase() ?? "";
-  return /\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(path);
+function looksLikeFileUrl(url: string): boolean {
+  return looksLikeDirectMedia(url) || isNativeMediaUrl(url);
 }
 
 function looksLikeEmbed(url: string): boolean {
   if (!isHttpUrl(url)) return false;
-  if (looksLikeHls(url) || looksLikeDirectMedia(url)) return false;
+  if (isAdInjectingTubeUrl(url)) return false;
+  if (looksLikeHlsUrl(url) || looksLikeFileUrl(url)) return false;
 
   try {
     const parsed = new URL(url);
     const hostPath = `${parsed.hostname}${parsed.pathname}`.toLowerCase();
     if (EMBED_HOST_HINTS.some((hint) => hostPath.includes(hint))) return true;
-    if (/\/(embed|e|v|player|watch|videoembed|embedframe)\b/i.test(parsed.pathname)) return true;
+    if (/\/(embed|e|v|player|watch|videoembed|embedframe)\b/i.test(parsed.pathname)) {
+      return !isAdInjectingTubeUrl(url);
+    }
   } catch {
     return false;
   }
 
-  return !looksLikeDirectMedia(url) && !looksLikeHls(url);
+  return !looksLikeFileUrl(url) && !looksLikeHlsUrl(url);
 }
 
 /** Same-site WP upload + offsite adult embed → stream is usually a short teaser. */
@@ -110,6 +103,7 @@ function isLikelyTrailerStream(streamUrl: string, embedUrl?: string | null): boo
 }
 
 function toEmbedSrc(url: string): string {
+  if (isAdInjectingTubeUrl(url)) return url;
   try {
     const parsed = new URL(url);
     const host = parsed.hostname.replace(/^www\./, "");
@@ -122,9 +116,6 @@ function toEmbedSrc(url: string): string {
       const id = parsed.pathname.replace(/^\//, "");
       if (id) return `https://www.youtube.com/embed/${id}`;
     }
-
-    const stable = preferStableTubePlayback({ sourceUrl: url, embedUrl: url });
-    if (stable.isStable && stable.embedUrl) return stable.embedUrl;
   } catch {
     /* keep original */
   }
@@ -134,35 +125,28 @@ function toEmbedSrc(url: string): string {
 function pickSources(
   streamUrl?: string | null,
   embedUrl?: string | null,
-  sourceUrl?: string | null,
 ): PickedSource {
-  const stable = preferStableTubePlayback({ sourceUrl, streamUrl, embedUrl });
-  const stream = stable.isStable ? null : streamUrl?.trim() || null;
-  const embed = (stable.isStable ? stable.embedUrl : embedUrl)?.trim() || null;
+  const stream = streamUrl?.trim() || null;
+  const embed =
+    embedUrl && !isAdInjectingTubeUrl(embedUrl) ? embedUrl.trim() : null;
 
-  // Prefer adult embeds over same-site trailer MP4s (common on aggregator WP sites).
-  if (stream && embed && isLikelyTrailerStream(stream, embed)) {
-    return { kind: "embed", url: toEmbedSrc(embed) };
-  }
-
-  if (stable.isStable && embed) {
-    return { kind: "embed", url: toEmbedSrc(embed) };
+  if (stream && embed && isLikelyTrailerStream(stream, embedUrl)) {
+    // Aggregator teaser MP4 — wait for resolve-stream to pull the real tube HLS/MP4.
+    if (isAdInjectingTubeUrl(embedUrl)) return { kind: "none", url: null };
   }
 
   if (stream) {
-    if (looksLikeHls(stream)) return { kind: "hls", url: stream };
-    if (looksLikeDirectMedia(stream)) return { kind: "file", url: stream };
+    if (looksLikeHlsUrl(stream)) return { kind: "hls", url: stream };
+    if (looksLikeFileUrl(stream) && !isAdInjectingTubeUrl(stream)) return { kind: "file", url: stream };
+    if (isAdInjectingTubeUrl(stream)) return { kind: "none", url: null };
+    if (looksLikeEmbed(stream)) return { kind: "embed", url: toEmbedSrc(stream) };
+    return { kind: "file", url: stream };
   }
 
   if (embed) {
-    if (looksLikeHls(embed)) return { kind: "hls", url: embed };
-    if (looksLikeDirectMedia(embed)) return { kind: "file", url: embed };
+    if (looksLikeHlsUrl(embed)) return { kind: "hls", url: embed };
+    if (looksLikeFileUrl(embed)) return { kind: "file", url: embed };
     return { kind: "embed", url: toEmbedSrc(embed) };
-  }
-
-  if (stream) {
-    if (looksLikeEmbed(stream)) return { kind: "embed", url: toEmbedSrc(stream) };
-    return { kind: "file", url: stream };
   }
 
   return { kind: "none", url: null };
@@ -179,13 +163,14 @@ function proxyStreamSrc(remote: string, sourceUrl?: string | null): string {
     return remote;
   }
   const params = new URLSearchParams({ url: remote });
-  if (sourceUrl && isHttpUrl(sourceUrl)) params.set("referer", sourceUrl);
+  const tubeCdn = /xvideos|xnxx|xnxcdn|xv-cdn|rdtcdn|redtube|eporner/i.test(remote);
+  if (sourceUrl && isHttpUrl(sourceUrl) && (!tubeCdn || isAdInjectingTubeUrl(sourceUrl))) {
+    params.set("referer", sourceUrl);
+  }
   return `/api/proxy-stream?${params.toString()}`;
 }
 
 function EmbedFrame({ src, title }: { src: string; title: string }) {
-  const softReferrer =
-    isRedTubeUrl(src) || isXVideosFamilyUrl(src) || isEpornerUrl(src);
   return (
     <iframe
       className="aspect-video w-full rounded-xl bg-black"
@@ -193,8 +178,7 @@ function EmbedFrame({ src, title }: { src: string; title: string }) {
       title={title}
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
       allowFullScreen
-      // Tube embeds are sensitive to strict referrer truncation in some browsers.
-      referrerPolicy={softReferrer ? "origin" : "strict-origin-when-cross-origin"}
+      referrerPolicy="strict-origin-when-cross-origin"
       loading="eager"
     />
   );
@@ -385,13 +369,12 @@ export function VideoPlayer({
   smartlinkUrl,
   smartlinkClickThreshold,
 }: Props) {
-  const initial = preferStableTubePlayback({ sourceUrl, streamUrl, embedUrl });
-  const [liveStream, setLiveStream] = useState(initial.streamUrl);
-  const [liveEmbed, setLiveEmbed] = useState(initial.embedUrl);
-  const [forceEmbed, setForceEmbed] = useState(initial.isStable);
-  const [resolving, setResolving] = useState(
-    Boolean(!initial.isStable && (videoId || sourceUrl)),
-  );
+  const initialStream = isNativeMediaUrl(streamUrl) ? streamUrl : null;
+  const initialEmbed = embedUrl && !isAdInjectingTubeUrl(embedUrl) ? embedUrl : null;
+  const [liveStream, setLiveStream] = useState(initialStream);
+  const [liveEmbed, setLiveEmbed] = useState(initialEmbed);
+  const [forceEmbed, setForceEmbed] = useState(false);
+  const [resolving, setResolving] = useState(Boolean(videoId || sourceUrl));
 
   const smartlink = (() => {
     const url = extractSmartlinkUrl(smartlinkUrl);
@@ -403,26 +386,15 @@ export function VideoPlayer({
   })();
 
   useEffect(() => {
-    const next = preferStableTubePlayback({ sourceUrl, streamUrl, embedUrl });
-    setLiveStream(next.streamUrl);
-    setLiveEmbed(next.embedUrl);
-    setForceEmbed(next.isStable);
-    setResolving(Boolean(!next.isStable && (videoId || sourceUrl)));
+    setLiveStream(isNativeMediaUrl(streamUrl) ? streamUrl : null);
+    setLiveEmbed(embedUrl && !isAdInjectingTubeUrl(embedUrl) ? embedUrl : null);
+    setForceEmbed(false);
+    setResolving(Boolean(videoId || sourceUrl));
   }, [streamUrl, embedUrl, videoId, sourceUrl]);
 
-  // Fresh extraction on watch — tube providers use stable embeds (no CDN proxy).
   useEffect(() => {
     let cancelled = false;
     async function resolve() {
-      const stable = preferStableTubePlayback({ sourceUrl, streamUrl, embedUrl });
-      if (stable.isStable && stable.embedUrl) {
-        setLiveStream(null);
-        setLiveEmbed(stable.embedUrl);
-        setForceEmbed(true);
-        setResolving(false);
-        return;
-      }
-
       if (!videoId && !sourceUrl) {
         setResolving(false);
         return;
@@ -451,19 +423,10 @@ export function VideoPlayer({
           error: data.error,
         });
         if (cancelled) return;
-        const resolved = preferStableTubePlayback({
-          sourceUrl,
-          streamUrl: "streamUrl" in data ? data.streamUrl ?? null : streamUrl,
-          embedUrl: "embedUrl" in data ? data.embedUrl ?? null : embedUrl,
-        });
-        if (resolved.isStable) {
-          setLiveStream(null);
-          setLiveEmbed(resolved.embedUrl);
-          setForceEmbed(true);
-          return;
+        if (isNativeMediaUrl(data.streamUrl)) setLiveStream(data.streamUrl ?? null);
+        if (data.embedUrl && !isAdInjectingTubeUrl(data.embedUrl)) {
+          setLiveEmbed(data.embedUrl);
         }
-        if ("streamUrl" in data) setLiveStream(data.streamUrl ?? null);
-        if ("embedUrl" in data) setLiveEmbed(data.embedUrl ?? null);
       } catch (error) {
         console.warn("[VideoPlayer] resolve-stream failed", error);
       } finally {
@@ -476,9 +439,11 @@ export function VideoPlayer({
     };
   }, [videoId, sourceUrl, streamUrl, embedUrl]);
 
-  const source = pickSources(liveStream, liveEmbed, sourceUrl);
+  const source = pickSources(liveStream, liveEmbed);
   const embedFallback =
-    liveEmbed && looksLikeEmbed(liveEmbed) ? toEmbedSrc(liveEmbed) : liveEmbed ? toEmbedSrc(liveEmbed) : null;
+    liveEmbed && !isAdInjectingTubeUrl(liveEmbed) && looksLikeEmbed(liveEmbed)
+      ? toEmbedSrc(liveEmbed)
+      : null;
 
   useEffect(() => {
     console.info("[VideoPlayer] source decision", {
@@ -507,14 +472,18 @@ export function VideoPlayer({
     smartlink?.clickThreshold,
   ]);
 
-  const fallBackToEmbed = useCallback((reason: string) => {
-    if (!embedFallback) {
-      console.warn("[VideoPlayer] no embed fallback available", { reason });
-      return;
-    }
-    console.warn("[VideoPlayer] falling back to embed", { reason, embedFallback });
-    setForceEmbed(true);
-  }, [embedFallback]);
+  const onNativeFail = useCallback(
+    (reason: string) => {
+      if (embedFallback) {
+        console.warn("[VideoPlayer] native fail → safe embed", { reason, embedFallback });
+        setForceEmbed(true);
+        return;
+      }
+      console.warn("[VideoPlayer] native fail, no iframe fallback", { reason });
+      setLiveStream(null);
+    },
+    [embedFallback],
+  );
 
   const wrapPlayer = (node: ReactNode) => (
     <VpnNoticeGate>
@@ -529,17 +498,9 @@ export function VideoPlayer({
     return wrapPlayer(<EmbedFrame src={embedFallback} title={title} />);
   }
 
-  if (source.kind === "embed" && source.url) {
-    return wrapPlayer(<EmbedFrame src={source.url} title={title} />);
-  }
-
   if (source.kind === "hls" && source.url) {
     return wrapPlayer(
-      <HlsVideo
-        src={proxyStreamSrc(source.url, sourceUrl)}
-        title={title}
-        onFail={fallBackToEmbed}
-      />,
+      <HlsVideo src={proxyStreamSrc(source.url, sourceUrl)} title={title} onFail={onNativeFail} />,
     );
   }
 
@@ -549,8 +510,23 @@ export function VideoPlayer({
         src={proxyStreamSrc(source.url, sourceUrl)}
         title={title}
         remoteUrl={source.url}
-        onFail={fallBackToEmbed}
+        onFail={onNativeFail}
       />,
+    );
+  }
+
+  if (source.kind === "embed" && source.url && !isAdInjectingTubeUrl(source.url)) {
+    return wrapPlayer(<EmbedFrame src={source.url} title={title} />);
+  }
+
+  if (resolving) {
+    return wrapPlayer(
+      <div
+        className="flex aspect-video w-full items-center justify-center rounded-xl bg-black text-sm"
+        style={{ color: "var(--color-muted)" }}
+      >
+        Loading video…
+      </div>,
     );
   }
 
@@ -561,10 +537,7 @@ export function VideoPlayer({
   return (
     <div className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
       <p className="text-sm text-zinc-400">Video currently unavailable.</p>
-      <p className="text-xs text-zinc-500">
-        No playable <code>stream_url</code> or <code>embed_url</code> on this video.
-        {resolving ? " Still resolving a fresh link…" : null}
-      </p>
+      <p className="text-xs text-zinc-500">No playable native stream on this video.</p>
     </div>
   );
 }

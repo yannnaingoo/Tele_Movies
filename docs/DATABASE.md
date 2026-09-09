@@ -42,8 +42,9 @@ There is no Prisma schema — the app uses `@supabase/supabase-js` and SQL migra
 | `027_link_health_settings.sql` | Singleton auto-action config for broken links |
 | `028_performance_indexes.sql` | Scale indexes (feed, trending, title trigram, Telegram queue, link-check), `list_categories_with_counts` + `list_related_videos` RPCs |
 | `029_public_table_privileges.sql` | **Required on fresh Supabase:** explicit `GRANT`s for `anon`/`authenticated`/`service_role` (fixes `permission denied for table …`) |
+| `030_ad_slots_domain.sql` | `ad_slots.domain` for multi-host Adsterra configs (`default` fallback + hostname index) |
 
-When you add `030_*.sql`, document it here and bump any backup section list if new config tables are introduced.
+When you add `031_*.sql`, document it here and bump any backup section list if new config tables are introduced.
 
 ## Important tables (quick map)
 
@@ -52,7 +53,7 @@ When you add `030_*.sql`, document it here and bump any backup section list if n
 | `videos` | Catalog; statuses, trash, telegram queue fields, link health |
 | `categories` / `video_categories` | Public filters + related videos |
 | `scraper_sources` / `scraper_providers` / `scrape_queue` | Ingestion config |
-| `ad_slots` | Adsterra placements incl. smartlink |
+| `ad_slots` | Adsterra placements (smartlink, popunder, social bar, banners) keyed by `domain` |
 | `admin_users` / `admin_logs` | Password admin + audit |
 | `nav_links` | Public header |
 | `ui_settings` / `site_identity` | Appearance + brand |

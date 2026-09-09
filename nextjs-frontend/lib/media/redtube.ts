@@ -71,8 +71,8 @@ export function normalizeRedTubeEmbedUrl(value?: string | null): string | null {
 }
 
 /**
- * For RedTube sources, never trust stored/extracted CDN streams.
- * Always return a stable embed URL when the video id can be parsed.
+ * For RedTube sources, keep extracted CDN streams for native playback.
+ * Embed URLs are stored only as a last-resort identifier — they are not played.
  */
 export function preferRedTubeStablePlayback(input: {
   sourceUrl?: string | null;
@@ -95,8 +95,7 @@ export function preferRedTubeStablePlayback(input: {
   const embedUrl = id ? buildRedTubeEmbedUrl(id) : normalizeRedTubeEmbedUrl(input.embedUrl);
 
   return {
-    // Drop expiring CDN / page-extracted MP4–HLS for RedTube playback.
-    streamUrl: null,
+    streamUrl: input.streamUrl ?? null,
     embedUrl: embedUrl ?? input.embedUrl ?? null,
     isRedTube: true,
   };

@@ -257,10 +257,43 @@ export async function listCategoryVideoRows(options?: {
 
 type RelatedRpcRow = PublicVideo & { overlap?: number };
 
+function shuffleInPlace<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = items[i];
+    items[i] = items[j] as T;
+    items[j] = tmp as T;
+  }
+  return items;
+}
+
+/** Popular + recent videos used to fill leftover suggestion slots. */
+async function listSuggestionBackfill(
+  excludeIds: Set<string>,
+  needed: number,
+): Promise<PublicVideo[]> {
+  if (needed <= 0) return [];
+  const poolSize = Math.min(Math.max(needed * 3, 18), 48);
+  const [trending, latest] = await Promise.all([
+    listPublicVideos({ page: 1, pageSize: poolSize, sort: "trending" }).catch(() => null),
+    listPublicVideos({ page: 1, pageSize: poolSize, sort: "latest" }).catch(() => null),
+  ]);
+
+  const seen = new Set(excludeIds);
+  const pool: PublicVideo[] = [];
+  for (const video of [...(trending?.data ?? []), ...(latest?.data ?? [])]) {
+    if (seen.has(video.id)) continue;
+    seen.add(video.id);
+    pool.push(video);
+  }
+  return shuffleInPlace(pool).slice(0, needed);
+}
+
 /**
- * Related / "more like this" videos by shared categories.
- * Prefers videos with more category overlap, then higher views, then newer.
- * Falls back to latest published when the video has no categories.
+ * Related / "more like this" videos by shared categories, always filled to `limit`
+ * when the catalog has enough published videos.
+ * Category overlap first, then a mix of popular and recent titles. The current
+ * video is never included.
  */
 export async function listRelatedVideos(
   videoId: string,
@@ -268,6 +301,7 @@ export async function listRelatedVideos(
 ): Promise<PublicVideo[]> {
   const supabase = await createClient();
   const pageSize = Math.min(Math.max(limit, 1), 24);
+  let related: PublicVideo[] = [];
 
   const { data, error } = await supabase.rpc("list_related_videos", {
     p_video_id: videoId,
@@ -275,17 +309,20 @@ export async function listRelatedVideos(
   });
 
   if (!error && data) {
-    const rows = (data as RelatedRpcRow[]).map(({ overlap: _o, ...video }) => video as PublicVideo);
-    if (rows.length > 0) {
-      return attachPrimaryCategories(rows);
-    }
-    // Empty overlap → fall through to latest feed.
+    related = (data as RelatedRpcRow[])
+      .map(({ overlap: _o, ...video }) => video as PublicVideo)
+      .filter((video) => video.id !== videoId);
   } else if (error && !/list_related_videos|function/i.test(error.message)) {
     throw new Error(formatDataStoreError(error));
   } else if (error) {
     logDataStoreError("videos/listRelatedVideos rpc missing", error);
   }
 
-  const fallback = await listPublicVideos({ page: 1, pageSize: pageSize + 1, sort: "latest" });
-  return fallback.data.filter((v) => v.id !== videoId).slice(0, pageSize);
+  if (related.length < pageSize) {
+    const exclude = new Set<string>([videoId, ...related.map((video) => video.id)]);
+    const fill = await listSuggestionBackfill(exclude, pageSize - related.length);
+    related = [...related, ...fill];
+  }
+
+  return attachPrimaryCategories(related.slice(0, pageSize));
 }

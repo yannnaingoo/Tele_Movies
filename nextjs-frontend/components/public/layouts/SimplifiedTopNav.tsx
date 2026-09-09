@@ -10,6 +10,7 @@ import { buildVideosHref } from "@/lib/videos/public";
 import type { SiteIdentity } from "@/lib/ui/siteIdentity";
 import { DEFAULT_SITE_IDENTITY } from "@/lib/ui/siteIdentity";
 import { SiteBrand } from "@/components/public/SiteBrand";
+import { TelegramIconLink } from "@/components/public/TelegramCommunity";
 
 type Props = {
   identity?: SiteIdentity | null;
@@ -101,6 +102,8 @@ export function SimplifiedTopNav({
               />
             </div>
           </form>
+
+          <TelegramIconLink label="Join Telegram Channel" />
 
           <button
             type="button"

@@ -5,6 +5,8 @@ import { DEFAULT_SITE_IDENTITY } from "@/lib/ui/siteIdentity";
 import type { NavLink } from "@/lib/videos/nav";
 import type { Category } from "@/lib/videos/public";
 import { SimplifiedTopNav } from "@/components/public/layouts/SimplifiedTopNav";
+import { SiteFooter } from "@/components/public/SiteFooter";
+import { TelegramFab } from "@/components/public/TelegramCommunity";
 
 type Props = {
   navStyle: NavStyle;
@@ -39,7 +41,9 @@ export function PublicChrome({
       <Suspense fallback={<NavFallback />}>
         <SimplifiedTopNav identity={brand} links={links} categories={categories} />
       </Suspense>
-      {children}
+      <div className="flex-1">{children}</div>
+      <SiteFooter identity={brand} />
+      <TelegramFab />
     </>
   );
 }

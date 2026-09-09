@@ -29,7 +29,7 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <div
-      className={`${display.variable} ${body.variable} public-shell min-h-screen`}
+      className={`${display.variable} ${body.variable} public-shell flex min-h-screen flex-col`}
       data-layout={ui.layoutStyle}
       data-nav={ui.navStyle}
     >

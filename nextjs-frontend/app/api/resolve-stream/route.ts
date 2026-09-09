@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminDataClient } from "@/lib/supabase/server";
 import {
   isLikelyTrailerStream,
+  isNativeMediaUrl,
   resolvePlaybackFromSource,
+  tubePageCandidates,
 } from "@/lib/media/extractPlayback";
-import { preferStableTubePlayback } from "@/lib/media/tubePlayback";
+import { isAdInjectingTubeUrl, preferStableTubePlayback } from "@/lib/media/tubePlayback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,8 +29,9 @@ async function repairPlaybackRow(
 }
 
 /**
- * Fresh stream/embed extraction for watch playback.
- * Tube providers (RedTube / XVideos / XNXX / EPorner) resolve to official embeds.
+ * Fresh native stream extraction for watch playback.
+ * Tube providers (XVideos / XNXX / EPorner / RedTube) resolve to HLS/MP4 —
+ * never to ad-injecting iframes.
  *
  * GET /api/resolve-stream?videoId=...
  * GET /api/resolve-stream?sourceUrl=...
@@ -62,91 +65,77 @@ export async function GET(request: NextRequest) {
     storedEmbed = video.embed_url || null;
   }
 
-  const stable = preferStableTubePlayback({
+  const identified = preferStableTubePlayback({
     sourceUrl,
     streamUrl: storedStream,
     embedUrl: storedEmbed,
   });
 
-  if (stable.isStable && stable.embedUrl) {
-    if (videoId && (storedStream || storedEmbed !== stable.embedUrl)) {
-      await repairPlaybackRow(
-        videoId,
-        { stream_url: null, embed_url: stable.embedUrl },
-        stable.provider || "tube",
-      );
-    }
+  const pages = tubePageCandidates({
+    sourceUrl,
+    streamUrl: storedStream,
+    embedUrl: storedEmbed,
+  });
 
-    return NextResponse.json(
-      {
-        streamUrl: null,
-        embedUrl: stable.embedUrl,
-        fresh: true,
-        provider: stable.provider,
-        sourceUrl,
-      },
-      { headers: { "Cache-Control": "no-store" } },
+  let streamUrl = isNativeMediaUrl(storedStream) ? storedStream : null;
+  let embedUrl = storedEmbed;
+  let sourceStatus: number | undefined;
+  let fresh = false;
+
+  for (const page of pages) {
+    try {
+      const resolved = await resolvePlaybackFromSource(page);
+      sourceStatus = resolved.status;
+      if (resolved.embedUrl && !embedUrl) embedUrl = resolved.embedUrl;
+      if (resolved.streamUrl && isNativeMediaUrl(resolved.streamUrl)) {
+        streamUrl = resolved.streamUrl;
+        fresh = true;
+        break;
+      }
+    } catch (error) {
+      console.warn("[resolve-stream] page extract failed", page, error);
+    }
+  }
+
+  if (streamUrl && embedUrl && isLikelyTrailerStream(streamUrl, embedUrl)) {
+    streamUrl = null;
+    for (const page of pages.filter((p) => isAdInjectingTubeUrl(p))) {
+      try {
+        const resolved = await resolvePlaybackFromSource(page);
+        if (resolved.streamUrl && isNativeMediaUrl(resolved.streamUrl)) {
+          streamUrl = resolved.streamUrl;
+          fresh = true;
+          break;
+        }
+      } catch {
+        /* continue */
+      }
+    }
+  }
+
+  if (!isNativeMediaUrl(streamUrl) && (isAdInjectingTubeUrl(embedUrl) || isAdInjectingTubeUrl(streamUrl))) {
+    streamUrl = null;
+  }
+
+  if (videoId && streamUrl && isNativeMediaUrl(streamUrl) && streamUrl !== storedStream) {
+    await repairPlaybackRow(
+      videoId,
+      { stream_url: streamUrl, embed_url: embedUrl },
+      identified.provider || "tube",
     );
   }
 
-  if (!sourceUrl) {
-    return NextResponse.json(
-      {
-        streamUrl: storedStream,
-        embedUrl: storedEmbed,
-        fresh: false,
-        reason: "No source_url to re-fetch",
-      },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
-  try {
-    const resolved = await resolvePlaybackFromSource(sourceUrl);
-    let streamUrl = resolved.streamUrl || storedStream;
-    let embedUrl = resolved.embedUrl || storedEmbed;
-
-    if (streamUrl && embedUrl && isLikelyTrailerStream(streamUrl, embedUrl)) {
-      streamUrl = null;
-    }
-
-    const after = preferStableTubePlayback({
+  return NextResponse.json(
+    {
+      streamUrl: isNativeMediaUrl(streamUrl) ? streamUrl : null,
+      // Keep embed for non-tube hosts (YouTube, hosters). Tube embeds are omitted
+      // so the client never iframes xnxx/xvideos/eporner/redtube.
+      embedUrl: embedUrl && !isAdInjectingTubeUrl(embedUrl) ? embedUrl : null,
+      fresh: fresh || Boolean(isNativeMediaUrl(streamUrl)),
+      provider: identified.provider,
+      sourceStatus,
       sourceUrl,
-      streamUrl,
-      embedUrl,
-    });
-    if (after.isStable) {
-      streamUrl = null;
-      embedUrl = after.embedUrl;
-    }
-
-    return NextResponse.json(
-      {
-        streamUrl,
-        embedUrl,
-        fresh: Boolean(resolved.streamUrl || resolved.embedUrl || embedUrl),
-        provider: after.provider,
-        sourceStatus: resolved.status,
-        sourceUrl,
-      },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  } catch (error) {
-    console.error("[resolve-stream]", error);
-    const fallback = preferStableTubePlayback({
-      sourceUrl,
-      streamUrl: storedStream,
-      embedUrl: storedEmbed,
-    });
-    return NextResponse.json(
-      {
-        streamUrl: fallback.isStable ? null : storedStream,
-        embedUrl: fallback.embedUrl || storedEmbed,
-        fresh: false,
-        provider: fallback.provider,
-        error: error instanceof Error ? error.message : "resolve failed",
-      },
-      { status: 200, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

@@ -1,6 +1,6 @@
 /**
- * Unified stable-embed preference for tube providers.
- * Avoids signed CDN streams that break via server-side proxy (DNS/hotlink/expiry).
+ * Tube-provider helpers. Playback prefers native HLS/MP4 through /api/proxy-stream
+ * so source-site iframe ads (preroll/popups) never execute.
  */
 
 import { preferRedTubeStablePlayback } from "@/lib/media/redtube";
@@ -18,6 +18,21 @@ export type StableTubePlayback = {
   provider: TubeProvider | null;
   isStable: boolean;
 };
+
+const AD_TUBE_HOST_RE =
+  /(?:^|\.)(?:xnxx|xvideos|redtube|eporner)\.com(?:\.br)?$/i;
+
+/** Official tube embed/watch pages that inject third-party preroll and popups. */
+export function isAdInjectingTubeUrl(value?: string | null): boolean {
+  if (!value?.trim()) return false;
+  try {
+    const host = new URL(value.trim()).hostname.replace(/^www\./i, "").toLowerCase();
+    if (host === "embed.redtube.com") return true;
+    return AD_TUBE_HOST_RE.test(host);
+  } catch {
+    return /xnxx\.com|xvideos\.com|redtube\.com|eporner\.com/i.test(value);
+  }
+}
 
 export function isEpornerUrl(value?: string | null): boolean {
   if (!value?.trim()) return false;
@@ -70,13 +85,16 @@ export function preferEpornerStablePlayback(input: {
     (input.embedUrl?.includes("/embed/") ? input.embedUrl : null);
 
   return {
-    streamUrl: null,
+    streamUrl: input.streamUrl ?? null,
     embedUrl: embedUrl ?? input.embedUrl ?? null,
     isEporner: true,
   };
 }
 
-/** Prefer non-expiring official embeds for all supported tube providers. */
+/**
+ * Identify tube providers. Native HLS/MP4 is preferred at watch time;
+ * `isStable` is always false so callers never force an ad-injecting iframe.
+ */
 export function preferStableTubePlayback(input: {
   sourceUrl?: string | null;
   streamUrl?: string | null;
@@ -85,10 +103,10 @@ export function preferStableTubePlayback(input: {
   const redtube = preferRedTubeStablePlayback(input);
   if (redtube.isRedTube) {
     return {
-      streamUrl: null,
+      streamUrl: redtube.streamUrl,
       embedUrl: redtube.embedUrl,
       provider: "redtube",
-      isStable: Boolean(redtube.embedUrl),
+      isStable: false,
     };
   }
 
@@ -99,20 +117,20 @@ export function preferStableTubePlayback(input: {
       return hay.includes("xnxx") ? "xnxx" : "xvideos";
     })();
     return {
-      streamUrl: null,
+      streamUrl: xv.streamUrl,
       embedUrl: xv.embedUrl,
       provider,
-      isStable: Boolean(xv.embedUrl),
+      isStable: false,
     };
   }
 
   const eporner = preferEpornerStablePlayback(input);
   if (eporner.isEporner) {
     return {
-      streamUrl: null,
+      streamUrl: eporner.streamUrl,
       embedUrl: eporner.embedUrl,
       provider: "eporner",
-      isStable: Boolean(eporner.embedUrl),
+      isStable: false,
     };
   }
 

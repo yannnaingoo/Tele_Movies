@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_AD_DOMAIN, isAdDomainKey, normalizeAdDomainKey } from "@/lib/ads/domain";
 
 export const placements = [
   "above_player",
@@ -17,6 +18,15 @@ export const adSlotSchema = z
     enabled: z.boolean(),
     display_order: z.number().int().min(0).max(1000),
     click_threshold: z.number().int().min(1).max(10).optional().default(3),
+    domain: z
+      .string()
+      .trim()
+      .max(253)
+      .optional()
+      .transform((value) => normalizeAdDomainKey(value))
+      .refine((value) => value === DEFAULT_AD_DOMAIN || isAdDomainKey(value), {
+        message: "Domain must be 'default' or a hostname like sithuvps.store.",
+      }),
   })
   .superRefine(({ code, placement }, ctx) => {
     if (/javascript:\s*/i.test(code)) {

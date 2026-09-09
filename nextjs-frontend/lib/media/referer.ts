@@ -43,7 +43,10 @@ export function refererForMedia(mediaUrl: URL, preferred?: string | null): strin
   if (host === "cdn.slotsgui.de" || host.endsWith(".slotsgui.de") || host.includes("slotsgui")) {
     return "https://mmallcar.com/";
   }
-  if (host.includes("xnxx") || host.includes("xvideos") || host.includes("xvideos-cdn")) {
+  if (host.includes("xvideos") || host.includes("xv-cdn") || /cdn77\.xvideos/i.test(host)) {
+    return "https://www.xvideos.com/";
+  }
+  if (host.includes("xnxx") || host.includes("xnxcdn")) {
     return "https://www.xnxx.com/";
   }
   if (host.includes("redtube") || host.includes("redtubecdn") || host.includes("rttcdn")) {

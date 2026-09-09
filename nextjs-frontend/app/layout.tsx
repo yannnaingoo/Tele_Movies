@@ -1,11 +1,14 @@
 import "./globals.css";
 import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
-import { createClient, hasSupabaseConfigAsync } from "@/lib/supabase/server";
 import { GlobalAdScripts } from "@/components/ads/AdProviderScript";
+import { loadEnabledAds } from "@/lib/ads/loadAds";
+import { getRequestHostname } from "@/lib/ads/requestHost";
 import { getUiSettings } from "@/lib/ui/loadSettings";
 import { getSiteIdentity } from "@/lib/ui/loadSiteIdentity";
 import { uiSettingsToCssVars } from "@/lib/ui/settings";
+
+export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -22,16 +25,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  let ads: { id: string; placement: string; code: string; display_order: number }[] = [];
-  if (await hasSupabaseConfigAsync()) {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("ad_slots")
-      .select("id,placement,code,display_order")
-      .in("placement", ["social_bar", "popunder"])
-      .eq("enabled", true);
-    ads = data ?? [];
-  }
+  const hostname = await getRequestHostname();
+  const ads = await loadEnabledAds({
+    hostname,
+    placements: ["social_bar", "popunder"],
+  });
 
   const ui = await getUiSettings();
   const cssVars = uiSettingsToCssVars(ui) as CSSProperties;
