@@ -97,7 +97,7 @@ export async function loadEnabledAds(options: {
     return [];
   }
 
-  const rows = ((result.data ?? []) as PublicAdSlot[]).map((row) =>
+  const rows = ((result.data ?? []) as unknown as PublicAdSlot[]).map((row) =>
     useThreshold ? row : { ...row, click_threshold: 3 },
   );
 
